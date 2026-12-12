@@ -4,13 +4,20 @@ import type { MetadataRoute } from "next";
 // two-request fan flow + localStorage (see root CLAUDE.md, section 9).
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "STAGEPLAY",
-    short_name: "STAGEPLAY",
-    description: "Sponsor quiz, live leaderboard and booth rewards for festivals.",
-    start_url: "/",
+    name: "BOP-IT!",
+    short_name: "BOP-IT!",
+    description: "Scanează brățara și vezi festivalul tău.",
+    id: "/app",
+    start_url: "/app",
+    scope: "/",
+    lang: "ro",
     display: "standalone",
-    background_color: "#0a0a0a",
-    theme_color: "#0a0a0a",
-    icons: [{ src: "/favicon.ico", sizes: "any", type: "image/x-icon" }],
+    background_color: "#0b0912",
+    theme_color: "#0b0912",
+    icons: [
+      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
   };
 }

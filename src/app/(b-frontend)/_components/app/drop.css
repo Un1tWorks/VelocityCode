@@ -1,0 +1,91 @@
+/* Drop: peretele LED e toată lumea jocului, textul stă deasupra lui. */
+.drop { position: relative; isolation: isolate; height: 100dvh; min-height: 32rem; overflow: hidden; }
+.fan.drop > .led { z-index: -1; }
+.drop h1, .drop-done h1 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.045em; text-wrap: balance; }
+.drop-top { padding: calc(env(safe-area-inset-top) + 0.75rem) var(--pad) 0; }
+.drop-top a, .drop-bar a, .drop-bar button { display: inline-grid; align-items: center; min-height: 2.75rem; font-weight: 600; cursor: pointer; }
+.drop-top a { padding-inline: 1rem; border: 1px solid rgb(255 255 255 / 0.22); border-radius: var(--r); background: rgb(11 9 18 / 0.6); }
+.drop-bar { position: relative; z-index: 1; display: flex; align-items: center; gap: 1rem; padding: calc(env(safe-area-inset-top) + 0.375rem) var(--pad) 0; }
+.drop > .drop-bar { background: rgb(11 9 18 / 0.96); }
+.drop-bar button { width: 2.75rem; margin-right: -0.75rem; place-items: center; }
+.drop-steps, .drop-lives { display: flex; flex: 1; justify-content: center; gap: 0.3125rem; }
+.drop-steps i { flex: 1; max-width: 1.75rem; height: 0.5rem; background: rgb(255 255 255 / 0.18); }
+.drop-steps i[data-now] { box-shadow: 0 0 0 2px #fff; }
+.drop-lives i { width: 1.875rem; height: 0.875rem; border: 2px solid #8f86a3; }
+.drop-lives i[data-on] { border-color: #fff; background: linear-gradient(#8ff0c8, #8ff0c8) 2px 2px / calc(100% - 4px) calc(100% - 4px) no-repeat; }
+
+/* Meniul */
+.drop-title { padding: 0.25rem var(--pad) 0; text-align: center; }
+.drop-title h1 { font-size: clamp(4.5rem, 25vw, 7.5rem); line-height: 1; letter-spacing: -0.07em; text-shadow: 0 0 2.5rem rgb(11 9 18 / 0.9); }
+.drop-title p { max-width: 21rem; margin: 0.5rem auto 0; padding: 0.625rem 0.875rem; border-radius: var(--r); background: rgb(11 9 18 / 0.78); font-weight: 500; text-wrap: balance; }
+.drop-foot { position: absolute; inset: auto 0 0; display: grid; gap: 0.75rem; padding: 1rem var(--pad) calc(env(safe-area-inset-bottom) + 1.25rem); }
+.drop-menu .drop-foot { border-top: 1px solid var(--edge-line); border-radius: 1.25rem 1.25rem 0 0; background: rgb(17 13 30 / 0.94); }
+.drop-menu .drop-foot > p { min-height: 2.9em; color: #ded7e8; }
+.drop-modes { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0.25rem; border: 1px solid var(--edge-line); border-radius: calc(var(--r) + 0.25rem); }
+.drop-modes button { min-height: 2.75rem; border-radius: var(--r); color: var(--color-haze); font-weight: 600; cursor: pointer; }
+.drop-modes button:hover { color: #fff; }
+.drop-modes button[aria-pressed="true"] { background: rgb(255 255 255 / 0.15); color: #fff; }
+.drop-balls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.drop-balls button { display: grid; justify-items: center; gap: 0.25rem; padding: 0.5rem 0.125rem; border: 1px solid transparent; border-radius: var(--r); font-size: 0.8125rem; font-weight: 500; cursor: pointer; }
+.drop-balls span { position: relative; width: 3rem; height: 3rem; }
+.drop-balls button[aria-pressed="true"] { border-color: rgb(255 255 255 / 0.55); background: rgb(255 255 255 / 0.08); }
+.drop-balls button:disabled { color: var(--color-haze); cursor: default; }
+.drop-balls button:disabled span { filter: grayscale(1); opacity: 0.35; }
+
+/* Cerința stă sus, ca tastatura telefonului să nu o acopere. */
+.drop-ask { position: relative; z-index: 1; padding: 0.625rem var(--pad) 0.375rem; border-bottom: 1px solid var(--edge-line); background: rgb(11 9 18 / 0.96); }
+.drop .play-time { margin: 0; }
+.drop-ask h1 { margin: 0.875rem 0; font-size: clamp(1.5rem, 7.2vw, 2rem); line-height: 1.12; }
+.drop-ask form { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; }
+.drop-ask input { min-width: 0; min-height: 3.5rem; padding-inline: 1rem; border: 1px solid rgb(255 255 255 / 0.3); border-radius: var(--r); background: rgb(34 26 58 / 0.9); color: #fff; font-size: 1.1875rem; font-weight: 600; }
+.drop-ask input::placeholder { color: var(--color-haze); font-weight: 500; }
+.drop-ask .btn { width: auto; min-height: 3.5rem; padding-inline: 1.5rem; }
+.drop-under { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 0.375rem 1rem; padding-block: 0.625rem 0.5rem; color: #ded7e8; font-size: 0.9375rem; line-height: 1.3; }
+.drop-under p { flex: 1 0 100%; }
+.drop-any { min-height: 2.75rem; padding-inline: 0.875rem; border: 1px dashed rgb(255 255 255 / 0.45); border-radius: var(--r); font-weight: 600; cursor: pointer; }
+.drop-any:hover { background: rgb(255 255 255 / 0.08); }
+.drop-under [data-bad] { color: #ffb3a8; font-weight: 600; }
+
+/* Verdictul */
+.drop-said { position: relative; z-index: 1; padding: 1rem var(--pad) 2rem; background: linear-gradient(rgb(11 9 18 / 0.82) 78%, transparent); text-align: center; }
+.drop-said h1 { color: var(--g); font-size: clamp(2.25rem, 12vw, 3.5rem); line-height: 1.02; }
+.drop-rare { display: flex; justify-content: center; gap: 0.3125rem; margin: 0.875rem 0; }
+.drop-rare i { width: 1.625rem; height: 0.5rem; background: rgb(255 255 255 / 0.16); }
+.drop-rare i[data-on] { background: var(--g); box-shadow: 0 0 0.75rem var(--g); }
+.drop-word { font-size: 1.1875rem; font-weight: 600; }
+.drop-said p + p { color: #ded7e8; }
+.drop .btn:disabled { opacity: 0.45; cursor: default; }
+.drop-versus { padding: 0.75rem 1rem; border: 1px solid rgb(255 110 90 / 0.6); border-radius: var(--r); background: rgb(30 13 20 / 0.92); }
+
+/* Rezultatul */
+.drop-paid { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; margin-bottom: 0.75rem; padding: 0.625rem 1rem; border: 1px solid rgb(255 210 63 / 0.5); border-radius: var(--r); background: rgb(255 210 63 / 0.12); font-weight: 600; }
+.drop-paid b { color: #ffd978; font: 700 1.1875rem/1.2 var(--font-display); letter-spacing: -0.03em; }
+.drop-paid u { text-underline-offset: 0.25em; }
+.drop-unpaid { margin-bottom: 1rem; }
+.drop-done { padding-bottom: 1rem; }
+.drop-total { position: relative; height: 11rem; mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
+.drop-done h1 { font-size: 2.125rem; line-height: 1.1; }
+.drop-done h2 { font: 600 1.25rem/1.25 var(--font-display); letter-spacing: -0.03em; }
+.drop-done h1 + p { margin: 0.5rem 0 1.25rem; color: #ded7e8; }
+.drop-done section + section { padding-top: 2.25rem; }
+.drop-dare { display: grid; grid-template-columns: 1fr 8rem; align-items: center; gap: 1.25rem; }
+.drop-dare p { margin-top: 0.375rem; color: #ded7e8; }
+.drop-dare svg { width: 100%; height: auto; border-radius: var(--r); }
+.drop-list { margin-top: 0.5rem; }
+.drop-list li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 1rem; padding-block: 0.875rem; border-bottom: 1px solid var(--edge-line); }
+.drop-list li:last-child { border: 0; }
+.drop-list small, .drop-list p { grid-column: 1 / -1; color: var(--color-haze); font-size: 0.9375rem; }
+.drop-list b { font-size: 1.1875rem; }
+.drop-list b::first-letter { text-transform: uppercase; }
+.drop-list span { color: var(--g); font-size: 0.9375rem; font-weight: 600; text-align: right; }
+.board.drop-board li { grid-template-columns: 2rem 1fr auto; }
+.board.drop-board li > span:last-child { color: #fff; font-weight: 600; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .drop-said h1 { animation: slam-in 0.45s var(--out); }
+  .drop-under [data-bad] { animation: nope 0.3s; }
+  @keyframes slam-in { from { scale: 1.5; opacity: 0; } }
+  @keyframes nope { 25% { translate: -6px; } 75% { translate: 6px; } }
+}
+/* Telefon mic */
+@media (max-height: 42rem) { .drop-title p { display: none; } .drop-menu .drop-foot > p { min-height: 0; } }
