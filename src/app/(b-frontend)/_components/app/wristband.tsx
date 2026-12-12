@@ -2,6 +2,7 @@
 
 import { QRCodeSVG } from "qrcode.react";
 import { useSyncExternalStore } from "react";
+import { tr } from "../i18n";
 import "./wristband.css";
 
 const noop = () => () => {};
@@ -14,7 +15,7 @@ export function Wristband({ code, label, color, ink }: { code: string; label: st
       <span className="band-name" aria-hidden="true">{label}</span>
       <span className="band-tag">
         {origin && (
-          <QRCodeSVG value={`${origin}/app?b=${encodeURIComponent(code)}`} level="M" marginSize={0} bgColor="#ffffff" fgColor="#150b2e" title={`Codul brățării ${code}`} />
+          <QRCodeSVG value={`${origin}/app?b=${encodeURIComponent(code)}`} level="M" marginSize={0} bgColor="#ffffff" fgColor="#150b2e" title={tr(`Codul brățării ${code}`, `Wristband code ${code}`)} />
         )}
       </span>
       <span className="band-code">{code}</span>

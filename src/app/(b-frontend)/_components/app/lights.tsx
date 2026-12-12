@@ -6,12 +6,13 @@ import type { Artist } from "../api";
 import { clock, markDone } from "./fan-store";
 import { audience, Led, type Light, rgb } from "./led";
 import { Icon, inLight } from "./visuals";
+import { tr } from "../i18n";
 
 const mix = (a: Light, b: Light, k: number) => a.map((v, i) => v + (b[i] - v) * k) as Light;
 const css = (l: Light) => `rgb(${l.map((v) => Math.round(v * 255)).join(" ")})`;
 const DARK = rgb("#0b0912");
-const scenes = ["Val", "Pe jumătăți", "Litere"];
-const sceneAt = (t: number) => Math.floor(t / 12) % scenes.length;
+const scenes = () => tr(["Val", "Pe jumătăți", "Litere"], ["Wave", "Half and half", "Letters"]);
+const sceneAt = (t: number) => Math.floor(t / 12) % scenes().length;
 
 /**
  * Culoarea unui telefon la o anumită secundă. Depinde doar de ceas și de locul în public,
@@ -69,25 +70,25 @@ export function Lights({ artist, team }: { artist: Artist; team: Team }) {
 
   if (on) {
     return (
-      <button ref={screen} type="button" className="beam" data-side={team} onClick={() => setOn(false)} aria-label="Oprește lumina">
-        <span ref={letter} aria-hidden="true" /><small>Ridică telefonul. Apasă ca să oprești.</small>
+      <button ref={screen} type="button" className="beam" data-side={team} onClick={() => setOn(false)} aria-label={tr("Oprește lumina", "Turn off the light")}>
+        <span ref={letter} aria-hidden="true" /><small>{tr("Ridică telefonul. Apasă ca să oprești.", "Hold up your phone. Tap to stop.")}</small>
       </button>
     );
   }
   return (
     <main className="fan lights" data-side={team} style={inLight(artist)}>
       <Led paint={show(artist)} cols={52} live />
-      <a href="#" className="round" aria-label="Înapoi acasă"><Icon name="back" /></a>
-      <h1>Tot publicul, o&nbsp;singură lumină</h1>
-      <ol aria-label="Ce urmează pe ecran">{scenes.map((s, i) => <li key={s} aria-current={i === scene ? "step" : undefined}>{s}</li>)}</ol>
+      <a href="#" className="round" aria-label={tr("Înapoi acasă", "Back home")}><Icon name="back" /></a>
+      <h1>{tr("Tot publicul, o singură lumină", "The whole crowd, one light")}</h1>
+      <ol aria-label={tr("Ce urmează pe ecran", "What's next on the screen")}>{scenes().map((s, i) => <li key={s} aria-current={i === scene ? "step" : undefined}>{s}</li>)}</ol>
       <div className="lights-you">
         <button ref={screen} type="button" className="lights-phone" onClick={() => { document.documentElement.requestFullscreen?.().catch(() => {}); setOn(true); markDone("lumini"); }}>
-          <span ref={letter} aria-hidden="true" /><b>Aprinde telefonul</b>
+          <span ref={letter} aria-hidden="true" /><b>{tr("Aprinde telefonul", "Light up your phone")}</b>
         </button>
         <div>
-          <h2>Ești în {team === "left" ? "stânga" : "dreapta"} scenei</h2>
-          <p>Culorile sunt pentru {artist.name}, la {clock(artist.start)}.</p>
-          <p>Pune luminozitatea la maximum. Nu sunt flash-uri rapide.</p>
+          <h2>{tr("Ești în ", "You're on the ")}{team === "left" ? tr("stânga", "left") : tr("dreapta", "right")}{tr(" scenei", " of the stage")}</h2>
+          <p>{tr("Culorile sunt pentru ", "The colours are for ")}{artist.name}{tr(", la ", ", at ")}{clock(artist.start)}.</p>
+          <p>{tr("Pune luminozitatea la maximum. Nu sunt flash-uri rapide.", "Turn your brightness all the way up. There are no fast flashes.")}</p>
         </div>
       </div>
     </main>

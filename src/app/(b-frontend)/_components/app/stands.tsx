@@ -9,6 +9,7 @@ import { bigNumber, Led } from "./led";
 import { balance, cancel, orderState, pickUp, points, reserve, taken } from "./points";
 import { type Art, glow, prize } from "./sprites";
 import { BrandNote, Can, Icon } from "./visuals";
+import { tr } from "../i18n";
 import "./stands.css";
 
 const light = (color: string) => ({ "--s": color }) as React.CSSProperties;
@@ -35,7 +36,7 @@ function Tile({ offer, stand, fan, now, brand }: { brand?: boolean; offer: Offer
       <span><Prize art={offer.art} cans={offer.cans} color={stand.a} /></span>
       {brand && !offer.name.includes(stand.brand) && <em>{stand.brand}</em>}
       <b>{offer.name}</b>
-      <small>{mine ? (mine.done ? "L-ai luat" : "Te așteaptă") : short > 0 ? `Încă ${short} p` : `${offer.price} p`}</small>
+      <small>{mine ? (mine.done ? tr("L-ai luat", "Got it") : tr("Te așteaptă", "Waiting for you")) : short > 0 ? tr(`Încă ${short} p`, `${short} p to go`) : `${offer.price} p`}</small>
     </a>
   );
 }
@@ -58,9 +59,9 @@ export function Sponsor({ artist }: { artist: Artist }) {
       <a href={`#stand/${stand.id}/${offer.id}`}>
         <span className="sponsor-wall"><Led paint={wall} cols={72} live />{offer.cans && <span className="cans"><Can id={offer.cans[0]} /></span>}</span>
         <span className="pad sponsor-text">
-          <b>{artist.name} cântă cu {stand.brand}</b>
+          <b>{artist.name}{tr(" cântă cu ", " plays with ")}{stand.brand}</b>
           <span>{offer.name}, {offer.price} p. {stand.where}.</span>
-          <small>Publicitate</small><u>Vezi standul</u>
+          <small>{tr("Publicitate", "Ad")}</small><u>{tr("Vezi standul", "See the booth")}</u>
         </span>
       </a>
     </section>
@@ -90,20 +91,20 @@ export function Stands({ fan }: { fan: Fan }) {
   const cheap = stands.flatMap((s) => s.offers).filter((o) => !taken(fan, o.id, now)).sort((x, y) => x.price - y.price)[0];
   return (
     <div className="stands">
-      <h1 className="pad">Standuri</h1>
+      <h1 className="pad">{tr("Standuri", "Booths")}</h1>
       <div className="stands-sum" role="img" aria-label={points(have)}><Led paint={bigNumber(String(have), 2)} live /></div>
       <p className="pad stands-line">
         {open.length
-          ? `Ai puncte de dat la ${open.length === 1 ? "un stand" : `${open.length} standuri`}.`
-          : cheap ? `Cel mai aproape: ${small(cheap.name)}, ${cheap.price} p.` : "Ai luat tot ce se putea lua."}{" "}
-        <a href="#eu">Fă rost de puncte</a>
+          ? tr(`Ai puncte de dat la ${open.length === 1 ? "un stand" : `${open.length} standuri`}.`, `You have enough points for ${open.length === 1 ? "one booth" : `${open.length} booths`}.`)
+          : cheap ? tr(`Cel mai aproape: ${small(cheap.name)}, ${cheap.price} p.`, `Closest: ${small(cheap.name)}, ${cheap.price} p.`) : tr("Ai luat tot ce se putea lua.", "You've got everything there was to get.")}{" "}
+        <a href="#eu">{tr("Fă rost de puncte", "Earn points")}</a>
       </p>
       <Waiting fan={fan} />
-      <div className="segments two" role="group" aria-label="Ce standuri vezi">
-        <button type="button" aria-pressed={!all} onClick={() => setAll(false)}>Îți ajung punctele</button>
-        <button type="button" aria-pressed={all} onClick={() => setAll(true)}>Toate</button>
+      <div className="segments two" role="group" aria-label={tr("Ce standuri vezi", "Which booths you see")}>
+        <button type="button" aria-pressed={!all} onClick={() => setAll(false)}>{tr("Îți ajung punctele", "Enough points")}</button>
+        <button type="button" aria-pressed={all} onClick={() => setAll(true)}>{tr("Toate", "All")}</button>
       </div>
-      {!list.length && <p className="pad dim stands-none">Deocamdată la niciunul. O partidă de Drop aduce până la 70 de puncte.</p>}
+      {!list.length && <p className="pad dim stands-none">{tr("Deocamdată la niciunul. O partidă de Drop aduce până la 70 de puncte.", "None for now. One round of Drop earns up to 70 points.")}</p>}
       {list.map((s) => (
         <article key={s.id} className="pad stand-row" style={light(s.a)}>
           <div className="line"><h2><a href={`#stand/${s.id}`}>{s.brand}</a></h2></div>
@@ -111,7 +112,7 @@ export function Stands({ fan }: { fan: Fan }) {
           <div className="tiles">{s.offers.map((o) => <Tile key={o.id} offer={o} stand={s} fan={fan} now={now} />)}</div>
         </article>
       ))}
-      <BrandNote>Premiile, prețurile și stocul sunt fictive.</BrandNote>
+      <BrandNote>{tr("Premiile, prețurile și stocul sunt fictive.", "Prizes, prices and stock are made up.")}</BrandNote>
     </div>
   );
 }
@@ -125,31 +126,31 @@ export function StandScreen({ stand, fan, picked }: { stand: Stand; fan: Fan; pi
     <div className="stand" style={light(stand.a)}>
       <section className="stand-top">
         <Prize key={offer.id} art={offer.art} cans={offer.cans} color={stand.a} cols={44} scale={2} at={0.56} live />
-        <div className="hero-top"><a href="#standuri" className="round" aria-label="Înapoi la standuri"><Icon name="back" /></a><a className="ghost" href="#eu">{have} p</a></div>
+        <div className="hero-top"><a href="#standuri" className="round" aria-label={tr("Înapoi la standuri", "Back to booths")}><Icon name="back" /></a><a className="ghost" href="#eu">{have} p</a></div>
       </section>
       <div className="pad">
         <h1>{stand.brand}</h1>
         <p>{stand.about}. {stand.where}.</p>
-        <div className="stand-list" role="group" aria-label="Alege premiul">
+        <div className="stand-list" role="group" aria-label={tr("Alege premiul", "Choose the prize")}>
           {stand.offers.map((o) => {
             const got = taken(fan, o.id, now);
             return (
               <button key={o.id} type="button" aria-pressed={o === offer} onClick={() => setId(o.id)}>
                 <span className="stand-art"><Prize art={o.art} cans={o.cans} color={stand.a} cols={17} /></span>
                 <span><b>{o.name}</b><small>{o.note}</small></span>
-                <span><b>{o.price} p</b><small>{got ? (got.done ? "Luat" : "Rezervat") : `${o.left} rămase`}</small></span>
+                <span><b>{o.price} p</b><small>{got ? (got.done ? tr("Luat", "Taken") : tr("Rezervat", "Reserved")) : tr(`${o.left} rămase`, `${o.left} left`)}</small></span>
               </button>
             );
           })}
         </div>
         {mine
           ? mine.done
-            ? <button type="button" className="btn" disabled>L-ai luat deja</button>
-            : <a className="btn" href={`#cod/${mine.id}`}>Vezi codul</a>
+            ? <button type="button" className="btn" disabled>{tr("L-ai luat deja", "You already got it")}</button>
+            : <a className="btn" href={`#cod/${mine.id}`}>{tr("Vezi codul", "See the code")}</a>
           : short > 0
-            ? <a className="btn btn-quiet" href="#eu">Îți mai trebuie {short} p</a>
-            : <button type="button" className="btn" onClick={() => { const code = reserve(offer.id); if (code) location.hash = `cod/${code}`; }}>{offer.name}, {offer.price} p. Rezervă</button>}
-        <p className="dim stand-rule">{mine ? "Fiecare premiu se ia o singură dată pe seară." : `Îl ținem 20 de minute. Dacă nu ajungi, punctele se întorc la tine.`}</p>
+            ? <a className="btn btn-quiet" href="#eu">{tr("Îți mai trebuie ", "You still need ")}{short} p</a>
+            : <button type="button" className="btn" onClick={() => { const code = reserve(offer.id); if (code) location.hash = `cod/${code}`; }}>{offer.name}, {offer.price}{tr(" p. Rezervă", " p. Reserve")}</button>}
+        <p className="dim stand-rule">{mine ? tr("Fiecare premiu se ia o singură dată pe seară.", "Each prize can be taken once per night.") : tr(`Îl ținem 20 de minute. Dacă nu ajungi, punctele se întorc la tine.`, `We hold it for 20 minutes. If you don't make it, the points come back to you.`)}</p>
       </div>
     </div>
   );
@@ -161,7 +162,7 @@ export function Voucher({ order, fan }: { order?: Order; fan: Fan }) {
   if (!order) {
     return (
       <main className="fan voucher">
-        <div className="pad voucher-end"><h1>Nu găsim codul</h1><p>Poate l-ai anulat sau e pe alt telefon.</p><a className="btn" href="#standuri">Vezi standurile</a></div>
+        <div className="pad voucher-end"><h1>{tr("Nu găsim codul", "We can't find this code")}</h1><p>{tr("Poate l-ai anulat sau e pe alt telefon.", "You may have cancelled it, or it's on another phone.")}</p><a className="btn" href="#standuri">{tr("Vezi standurile", "See the booths")}</a></div>
       </main>
     );
   }
@@ -171,23 +172,23 @@ export function Voucher({ order, fan }: { order?: Order; fan: Fan }) {
       <main className="fan voucher" style={light(stand.a)}>
         <div className="voucher-big" data-off={state !== "luat" || undefined}><Prize art={offer.art} cans={offer.cans} color={state === "luat" ? stand.a : "#57506b"} cols={40} scale={2} live={state === "luat"} /></div>
         <div className="pad voucher-end">
-          <h1>{state === "luat" ? "E al tău" : "Codul a expirat"}</h1>
-          <p>{state === "luat" ? `${offer.name}, ridicat de la ${stand.brand}. Ți-au rămas ${balance(fan, now)} p.` : `Cele ${order.price} p sunt din nou la tine.`}</p>
-          <a className="btn" href={state === "luat" ? "#standuri" : `#stand/${stand.id}/${offer.id}`}>{state === "luat" ? "Vezi ce mai iei" : "Rezervă din nou"}</a>
-          <a className="text-btn" href="#eu/premii">Premiile mele</a>
+          <h1>{state === "luat" ? tr("E al tău", "It's yours") : tr("Codul a expirat", "The code has expired")}</h1>
+          <p>{state === "luat" ? tr(`${offer.name}, ridicat de la ${stand.brand}. Ți-au rămas ${balance(fan, now)} p.`, `${offer.name}, picked up from ${stand.brand}. You have ${balance(fan, now)} p left.`) : tr(`Cele ${order.price} p sunt din nou la tine.`, `Your ${order.price} p are back.`)}</p>
+          <a className="btn" href={state === "luat" ? "#standuri" : `#stand/${stand.id}/${offer.id}`}>{state === "luat" ? tr("Vezi ce mai iei", "See what else you can get") : tr("Rezervă din nou", "Reserve again")}</a>
+          <a className="text-btn" href="#eu/premii">{tr("Premiile mele", "My prizes")}</a>
         </div>
       </main>
     );
   }
   return (
     <main className="fan voucher" style={light(stand.a)}>
-      <header className="drop-bar"><a href="#eu/premii">Înapoi</a></header>
-      <div className="pad voucher-what"><h1>{offer.name}</h1><p>Arată codul {offer.adult && "și buletinul "}la {stand.brand}, {small(stand.where)}.</p></div>
-      <div className="voucher-qr"><QRCodeSVG value={order.id} level="M" marginSize={1} title={`Codul ${order.id}`} /><b>{order.id}</b></div>
-      <div className="voucher-clock" role="timer" aria-label={`Mai ai ${Math.ceil((HOLD - (now - order.at)) / 60)} minute`}><Led paint={bigNumber(minutes(HOLD - (now - order.at)), 1)} cols={46} live /></div>
+      <header className="drop-bar"><a href="#eu/premii">{tr("Înapoi", "Back")}</a></header>
+      <div className="pad voucher-what"><h1>{offer.name}</h1><p>{tr("Arată codul ", "Show the code ")}{offer.adult && tr("și buletinul ", "and your ID ")}{tr("la ", "at ")}{stand.brand}, {small(stand.where)}.</p></div>
+      <div className="voucher-qr"><QRCodeSVG value={order.id} level="M" marginSize={1} title={tr(`Codul ${order.id}`, `Code ${order.id}`)} /><b>{order.id}</b></div>
+      <div className="voucher-clock" role="timer" aria-label={tr(`Mai ai ${Math.ceil((HOLD - (now - order.at)) / 60)} minute`, `${Math.ceil((HOLD - (now - order.at)) / 60)} minutes left`)}><Led paint={bigNumber(minutes(HOLD - (now - order.at)), 1)} cols={46} live /></div>
       <div className="pad voucher-do">
-        <button type="button" className="btn" onClick={() => { pickUp(order.id); navigator.vibrate?.([30, 60, 90]); }}>Demo: standul scanează codul</button>
-        <button type="button" className="text-btn" onClick={() => { location.hash = `stand/${stand.id}/${offer.id}`; cancel(order.id); }}>Renunț, vreau punctele înapoi</button>
+        <button type="button" className="btn" onClick={() => { pickUp(order.id); navigator.vibrate?.([30, 60, 90]); }}>{tr("Demo: standul scanează codul", "Demo: the booth scans the code")}</button>
+        <button type="button" className="text-btn" onClick={() => { location.hash = `stand/${stand.id}/${offer.id}`; cancel(order.id); }}>{tr("Renunț, vreau punctele înapoi", "Cancel, I want my points back")}</button>
       </div>
     </main>
   );

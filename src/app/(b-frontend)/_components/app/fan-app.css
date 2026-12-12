@@ -7,6 +7,7 @@
 .fan :focus-visible { outline: 3px solid var(--color-chalk); outline-offset: 3px; }
 .fan-logo { width: 6rem; }
 .logo-svg { display: block; width: 100%; }
+.fan-top .lang-switch { margin-left: auto; margin-right: 1rem; }
 .fan-top { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; padding: calc(env(safe-area-inset-top) + 0.75rem) var(--pad) 0; box-sizing: content-box; }
 .dim { color: var(--color-haze); }
 
@@ -36,12 +37,19 @@
     linear-gradient(var(--c) 0 0) 100% 100% / 2rem 4px, linear-gradient(var(--c) 0 0) 100% 100% / 4px 2rem;
   background-repeat: no-repeat;
 }
+/* Linia caută codul; când brățara e citită, cadrul se face verde. */
+.finder i { position: absolute; inset: 0 0.75rem auto; height: 3px; background: var(--color-flare); animation: scan-line 2.4s ease-in-out infinite alternate; }
+.scan-stage[data-read] .finder { --c: #37e37d; }
+.scan-stage[data-read] .finder i { display: none; }
+@keyframes scan-line { from { top: 8%; } to { top: 91%; } }
+@media (prefers-reduced-motion: reduce) { .finder i { top: 50%; animation: none; } }
 .scan-copy { padding: 1.5rem var(--pad) 1rem; }
 .scan-copy h1 { font: 700 clamp(1.75rem, 8.6vw, 2.375rem)/1.08 var(--font-display); letter-spacing: -0.035em; }
 .scan-copy > p { margin-top: 0.625rem; color: var(--color-haze); }
 .scan-copy > .scan-error { color: #ffb3a8; font-weight: 600; }
 .scan-error:empty { display: none; }
 .scan-copy > .btn, .code-form { margin-top: 1.25rem; }
+.scan-copy > .scan-who { margin-top: 0.5rem; font-size: 0.9375rem; }
 .scan-alt { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5rem; margin-top: 0.75rem; }
 .code-form label { display: block; margin-bottom: 0.5rem; font-weight: 600; }
 .code-form div { display: flex; gap: 0.5rem; }

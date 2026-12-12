@@ -1,0 +1,3 @@
+/* Butonul de limbă, același pe toate paginile. Culoarea vine de la pagina în care stă. */
+.lang-switch { min-width: 2.75rem; min-height: 2.75rem; font-size: 0.9375rem; font-weight: 600; text-align: center; cursor: pointer; }
+.lang-switch:hover { text-decoration: underline; text-underline-offset: 0.35em; }

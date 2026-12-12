@@ -7,6 +7,9 @@ import { ApiError, getCampaign, getLeaderboard, isDemo } from "../api";
 import { bigNumber, Led, signal } from "../app/led";
 import { Logo } from "../logo";
 import { ticker } from "../quiz/ticker";
+import { tr } from "../i18n";
+import { LangSwitch } from "../lang-root";
+import { sv } from "../server-text";
 import "../brand.css";
 import "./stage.css";
 
@@ -61,8 +64,8 @@ export function Stage({ id }: { id: string }) {
     return (
       <main className="stage stage-wait" ref={root}>
         <Led paint={signal(missing ? 1 : 0.4)} cols={120} live />
-        <h1>{missing ? "Campania asta nu există" : lost ? "Fără semnal. Încercăm din nou." : "Se aprinde ecranul"}</h1>
-        {missing && <p>{isDemo(id) ? "În varianta demo, o campanie se vede doar în browserul în care a fost făcută." : "Verifică linkul din pagina organizatorului."}</p>}
+        <h1>{missing ? tr("Campania asta nu există", "This campaign doesn't exist") : lost ? tr("Fără semnal. Încercăm din nou.", "No signal. Trying again.") : tr("Se aprinde ecranul", "The screen is lighting up")}</h1>
+        {missing && <p>{isDemo(id) ? tr("În varianta demo, o campanie se vede doar în browserul în care a fost făcută.", "In the demo, a campaign only shows in the browser where it was made.") : tr("Verifică linkul din pagina organizatorului.", "Check the link on the organizer page.")}</p>}
       </main>
     );
   }
@@ -76,14 +79,14 @@ export function Stage({ id }: { id: string }) {
       <section className="stage-join">
         {over ? (
           <div className="stage-winner">
-            <p>Jocul s-a terminat</p>
-            <h1>{winner ? winner.playerLabel : campaign.name}</h1>
-            {winner && <p>a câștigat cu {winner.score} p</p>}
+            <p>{tr("Jocul s-a terminat", "The game is over")}</p>
+            <h1>{winner ? winner.playerLabel : sv(campaign.name)}</h1>
+            {winner && <p>{tr("a câștigat cu ", "won with ")}{winner.score} p</p>}
           </div>
         ) : (
           <>
-            <div className="stage-qr">{url && <QRCodeSVG value={url} level="M" marginSize={3} bgColor="#ffffff" fgColor="#0b0912" title="Cod QR pentru joc" />}</div>
-            <h1>{status === "active" ? "Scanează cu camera telefonului" : "Scanează acum, începem imediat"}</h1>
+            <div className="stage-qr">{url && <QRCodeSVG value={url} level="M" marginSize={3} bgColor="#ffffff" fgColor="#0b0912" title={tr("Cod QR pentru joc", "QR code for the game")} />}</div>
+            <h1>{status === "active" ? tr("Scanează cu camera telefonului", "Scan with your phone camera") : tr("Scanează acum, începem imediat", "Scan now, we're about to start")}</h1>
             <p className="stage-url" data-long={url.length > 44 || undefined}>{url.replace(/^https?:\/\//, "")}</p>
           </>
         )}
@@ -91,9 +94,9 @@ export function Stage({ id }: { id: string }) {
 
       <section className="stage-board" aria-labelledby="clasament">
         <header>
-          <h2 id="clasament">{campaign.name}</h2>
+          <h2 id="clasament">{sv(campaign.name)}</h2>
           <p>
-            {rewardsLeft === 0 && !over ? "Premiile s-au terminat, clasamentul merge mai departe" : <>Premiul: {campaign.rewardTitle.charAt(0).toLowerCase() + campaign.rewardTitle.slice(1)}{rewardsLeft !== null && !over && <>. <b>{rewardsLeft === 1 ? "A mai rămas unul" : `Au mai rămas ${rewardsLeft}`}</b></>}</>}
+            {rewardsLeft === 0 && !over ? tr("Premiile s-au terminat, clasamentul merge mai departe", "The prizes are gone, the ranking goes on") : <>{tr("Premiul: ", "Prize: ")}{sv(campaign.rewardTitle).charAt(0).toLowerCase() + sv(campaign.rewardTitle).slice(1)}{rewardsLeft !== null && !over && <>. <b>{rewardsLeft === 1 ? tr("A mai rămas unul", "One left") : tr(`Au mai rămas ${rewardsLeft}`, `${rewardsLeft} left`)}</b></>}</>}
           </p>
         </header>
         <Board entries={board.entries} />
@@ -101,7 +104,8 @@ export function Stage({ id }: { id: string }) {
 
       <footer>
         <span className="stage-logo"><Logo /></span>
-        <span role="status">{lost ? "Fără semnal. Clasamentul se actualizează când revine." : isDemo(id) ? "Demo: brandul e un exemplu, nu partener, iar o parte dintre jucători sunt simulați." : ""}</span>
+        <span role="status">{lost ? tr("Fără semnal. Clasamentul se actualizează când revine.", "No signal. The ranking updates when it's back.") : isDemo(id) ? tr("Demo: brandul e un exemplu, nu partener, iar o parte dintre jucători sunt simulați.", "Demo: the brand is an example, not a partner, and some of the players are simulated.") : ""}</span>
+        <LangSwitch />
         <FullScreen root={root} />
       </footer>
     </main>
@@ -115,8 +119,8 @@ function Band({ sponsor, players }: { sponsor: string; players: number }) {
   return (
     <div className="stage-band">
       <div role="img" aria-label={sponsor}><Led paint={name} cols={112} live /></div>
-      <div role="img" aria-label={`${players} au intrat în joc`}><Led paint={count} cols={48} live /></div>
-      <p aria-hidden="true">{players === 1 ? "jucător a intrat" : "au intrat în joc"}</p>
+      <div role="img" aria-label={tr(`${players} au intrat în joc`, `${players} joined the game`)}><Led paint={count} cols={48} live /></div>
+      <p aria-hidden="true">{players === 1 ? tr("jucător a intrat", "player joined") : tr("au intrat în joc", "players joined")}</p>
     </div>
   );
 }
@@ -145,7 +149,7 @@ function Board({ entries }: { entries: LeaderboardResult["entries"] }) {
     tops.current = next;
   }, [order]);
 
-  if (!rows.length) return <p className="stage-empty">Primul loc e liber. Scanează și intră pe listă.</p>;
+  if (!rows.length) return <p className="stage-empty">{tr("Primul loc e liber. Scanează și intră pe listă.", "First place is open. Scan and get on the list.")}</p>;
   return (
     <ol ref={list}>
       {rows.map((r) => <li key={r.key} data-key={r.key}><b>{r.rank}</b><span>{r.playerLabel}</span><b>{r.score}</b></li>)}
@@ -169,5 +173,5 @@ function FullScreen({ root }: { root: React.RefObject<HTMLElement | null> }) {
     return () => removeEventListener("keydown", onKey);
   }, [root]);
   if (!can || full) return null;
-  return <button type="button" onClick={() => void root.current?.requestFullscreen().catch(() => {})}>Ecran complet (F)</button>;
+  return <button type="button" onClick={() => void root.current?.requestFullscreen().catch(() => {})}>{tr("Ecran complet (F)", "Full screen (F)")}</button>;
 }

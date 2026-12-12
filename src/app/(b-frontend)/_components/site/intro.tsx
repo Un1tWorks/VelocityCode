@@ -8,6 +8,12 @@ import "./intro.css";
 // dar nu când te întorci din aplicație.
 const SKIP = `try{var n=performance.getEntriesByType("navigation")[0].type;if(n=="back_forward"||(n=="navigate"&&document.referrer.indexOf(location.origin+"/")==0))document.currentScript.previousElementSibling.hidden=true}catch(e){}`;
 
+/** Aceeași regulă, pentru când pagina e redesenată în altă limbă. */
+export const comesBack = () => {
+  const { type } = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+  return type === "back_forward" || (type === "navigate" && document.referrer.startsWith(`${location.origin}/`));
+};
+
 // Momentele animației, în milisecunde.
 const LETTERS = 250; // B și P se aprind
 const SWITCH = 1250; // becul clipește

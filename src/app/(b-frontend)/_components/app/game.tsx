@@ -8,10 +8,11 @@ import { bigNumber, fill, Led, signal } from "./led";
 import { earn } from "./points";
 import { Board, playerOf } from "./ranking";
 import { inLight, Photo } from "./visuals";
+import { tr } from "../i18n";
 import "./game.css";
 
 const LIMIT: Record<Round["kind"], number> = { tap: 10, side: 7, shake: 7, tune: 14, vote: 7 };
-const ORDER: Record<Round["kind"], string> = { tap: "Apasă", side: "Înclină", shake: "Scutură", tune: "Prinde postul", vote: "Alege" };
+const ORDER: Record<Round["kind"], string> = { get tap() { return tr("Apasă", "Tap"); }, get side() { return tr("Înclină", "Tilt"); }, get shake() { return tr("Scutură", "Shake"); }, get tune() { return tr("Prinde postul", "Tune in"); }, get vote() { return tr("Alege", "Choose"); } };
 const buzz = (ms: number) => navigator.vibrate?.(ms);
 
 /** iPhone-ul cere voie pentru mișcare, doar la o apăsare. Fără voie, totul merge și cu degetul. */
@@ -41,7 +42,7 @@ export function Game({ artist, pass }: { artist: Artist; pass: BandPass }) {
     try {
       const r = await submitGame(artist.id, answers.current, seconds.current);
       updateFan((f) => ({ results: { ...f.results, [artist.id]: r } }));
-      earn(`joc-${artist.id}`, `Joc ${artist.name}`, r.score);
+      earn(`joc-${artist.id}`, tr(`Joc ${artist.name}`, `Game ${artist.name}`), r.score);
       setResult(r);
       setPhase("done");
     } catch {
@@ -66,15 +67,15 @@ export function Game({ artist, pass }: { artist: Artist; pass: BandPass }) {
     <main className="fan game" data-kind={phase === "play" ? round.kind : "intro"} style={inLight(artist)}>
       <div className="game-photo"><Photo id={artist.id} eager /></div>
       <header className="game-top">
-        <a href={`#jocuri/${artist.id}`}>Ieși</a>
-        {phase === "play" && <div className="game-steps" role="img" aria-label={`Comanda ${step + 1} din ${rounds.length}`}>{rounds.map((_, i) => <i key={i} data-on={i <= step || undefined} />)}</div>}
+        <a href={`#jocuri/${artist.id}`}>{tr("Ieși", "Exit")}</a>
+        {phase === "play" && <div className="game-steps" role="img" aria-label={tr(`Comanda ${step + 1} din ${rounds.length}`, `Command ${step + 1} of ${rounds.length}`)}>{rounds.map((_, i) => <i key={i} data-on={i <= step || undefined} />)}</div>}
       </header>
 
       {phase === "ready" && (
         <section className="game-ready game-start">
-          <ul className="calls" aria-hidden="true">{["Apasă", "Înclină", "Scutură", "Prinde", "Alege"].map((x) => <li key={x}>{x}</li>)}</ul>
-          <h1>Cât de bine știi {artist.name}?</h1>
-          <p>Faci ce scrie pe ecran, cât mai repede. Opt comenzi, un minut, până la 50 p.</p>
+          <ul className="calls" aria-hidden="true">{[tr("Apasă", "Tap"), tr("Înclină", "Tilt"), tr("Scutură", "Shake"), tr("Prinde", "Tune"), tr("Alege", "Choose")].map((x) => <li key={x}>{x}</li>)}</ul>
+          <h1>{tr("Cât de bine știi ", "How well do you know ")}{artist.name}?</h1>
+          <p>{tr("Faci ce scrie pe ecran, cât mai repede. Opt comenzi, un minut, până la 50 p.", "Do what the screen says, as fast as you can. Eight commands, one minute, up to 50 p.")}</p>
           <button type="button" className="pad-btn" disabled={!rounds.length} onClick={() => { askMotion(); answers.current = {}; setPhase("count"); }}>
             <svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="46" pathLength="60" /><circle r="46" pathLength="60" /></svg><b>Start</b>
           </button>
@@ -82,11 +83,11 @@ export function Game({ artist, pass }: { artist: Artist; pass: BandPass }) {
       )}
       {phase === "count" && <Countdown onDone={begin} />}
       {phase === "play" && <Play key={step} round={round} artist={artist} onDone={next} />}
-      {phase === "sending" && <section className="game-count" role="status"><p>Se numără punctele…</p></section>}
+      {phase === "sending" && <section className="game-count" role="status"><p>{tr("Se numără punctele…", "Counting the points…")}</p></section>}
       {phase === "failed" && (
         <section className="game-ready" role="alert">
-          <h1>Nu am putut trimite</h1><p>Răspunsurile tale sunt salvate. Încearcă din nou când ai semnal.</p>
-          <button type="button" className="btn" onClick={send}>Trimite din nou</button>
+          <h1>{tr("Nu am putut trimite", "Couldn't send")}</h1><p>{tr("Răspunsurile tale sunt salvate. Încearcă din nou când ai semnal.", "Your answers are saved. Try again when you have signal.")}</p>
+          <button type="button" className="btn" onClick={send}>{tr("Trimite din nou", "Send again")}</button>
         </section>
       )}
     </main>
@@ -169,10 +170,10 @@ function Side({ round, artist, end }: { round: Of<"side">; artist: Artist; end: 
   return (
     <>
       <div className="side">
-        <button type="button" aria-pressed={picked === 0} disabled={picked !== undefined} onClick={() => pick(0)}><b>Nu</b>e altcineva</button>
-        <button type="button" aria-pressed={picked === 1} disabled={picked !== undefined} onClick={() => pick(1)}><b>Da</b>e {artist.name}</button>
+        <button type="button" aria-pressed={picked === 0} disabled={picked !== undefined} onClick={() => pick(0)}><b>{tr("Nu", "No")}</b>{tr("e altcineva", "it's someone else")}</button>
+        <button type="button" aria-pressed={picked === 1} disabled={picked !== undefined} onClick={() => pick(1)}><b>{tr("Da", "Yes")}</b>e {artist.name}</button>
       </div>
-      <div ref={card} className="side-card" data-go={picked}><div><Photo id={artist.id} sizes="18rem" /></div><small>Melodia e de la {artist.name}?</small><h1>{round.song}</h1></div>
+      <div ref={card} className="side-card" data-go={picked}><div><Photo id={artist.id} sizes="18rem" /></div><small>{tr("Melodia e de la ", "Is this song by ")}{artist.name}?</small><h1>{round.song}</h1></div>
     </>
   );
 }
@@ -196,8 +197,8 @@ function Shake({ end }: { end: End }) {
   return (
     <button type="button" className="shake" onClick={() => setN(n + 1)}>
       <Led paint={fill(Math.min(1, n / SHAKES))} cols={44} live />
-      <h1>{n >= SHAKES ? "Aprins" : "Aprinde peretele"}</h1>
-      <small>Scutură telefonul sau apasă repede</small>
+      <h1>{n >= SHAKES ? tr("Aprins", "Lit") : tr("Aprinde peretele", "Light up the wall")}</h1>
+      <small>{tr("Scutură telefonul sau apasă repede", "Shake the phone or tap fast")}</small>
     </button>
   );
 }
@@ -222,10 +223,10 @@ function Tune({ round, end }: { round: Of<"tune">; end: End }) {
     <div className="tune" data-locked={locked || undefined}>
       <div className="tune-wall"><Led paint={signal(hit ? 0 : far + 0.12)} live /></div>
       <h1 aria-hidden={!hit}>{title}</h1>
-      <p role="status">{locked ? "Ai prins postul" : "Trage până citești titlul clar"}</p>
+      <p role="status">{locked ? tr("Ai prins postul", "You found the station") : tr("Trage până citești titlul clar", "Drag until the title is clear")}</p>
       <label>
-        <output>{value.toFixed(1).replace(".", ",")}</output>
-        <input type="range" min={88} max={108} step={0.1} value={value} disabled={locked} aria-label="Frecvența" onChange={(e) => setValue(Number(e.target.value))} />
+        <output>{value.toFixed(1).replace(".", tr(",", "."))}</output>
+        <input type="range" min={88} max={108} step={0.1} value={value} disabled={locked} aria-label={tr("Frecvența", "Frequency")} onChange={(e) => setValue(Number(e.target.value))} />
       </label>
     </div>
   );
@@ -236,7 +237,7 @@ function Vote({ round, end }: { round: Of<"vote">; end: End }) {
   const shares = [round.split, 100 - round.split];
   return (
     <>
-      <h1 className="sr-only">Ce vrei să auzi la bis?</h1>
+      <h1 className="sr-only">{tr("Ce vrei să auzi la bis?", "What do you want for the encore?")}</h1>
       <div className="vote" data-done={picked !== undefined || undefined}>
         {round.options.map((o, i) => (
           <button key={o} type="button" aria-pressed={picked === i} disabled={picked !== undefined} style={{ flexGrow: picked === undefined ? 50 : shares[i] }} onClick={() => { setPicked(i); end(i, 1300); }}>
@@ -244,7 +245,7 @@ function Vote({ round, end }: { round: Of<"vote">; end: End }) {
           </button>
         ))}
       </div>
-      <p className="vote-ask">La bis, ce vrei să auzi?</p>
+      <p className="vote-ask">{tr("La bis, ce vrei să auzi?", "For the encore, what do you want to hear?")}</p>
     </>
   );
 }
@@ -257,17 +258,17 @@ function Done({ artist, pass, result }: { artist: Artist; pass: BandPass; result
     <main className="fan game done" style={inLight(artist)}>
       <section className="done-top">
         <div className="done-photo"><Photo id={artist.id} eager /></div>
-        <div className="done-wall" role="img" aria-label={`${result.correct} din ${result.total}`}><Led paint={bigNumber(`${result.correct}/${result.total}`, 3)} live /></div>
-        <h1>{result.correct === result.total ? "Le știi pe toate" : result.won ? "Ai câștigat" : "Mai ascultă o dată"}</h1>
-        <p>Locul {place} din {list.length}, în {result.seconds} {result.seconds >= 20 ? "de secunde" : "secunde"}. Afișul e în colecția ta.</p>
+        <div className="done-wall" role="img" aria-label={tr(`${result.correct} din ${result.total}`, `${result.correct} of ${result.total}`)}><Led paint={bigNumber(`${result.correct}/${result.total}`, 3)} live /></div>
+        <h1>{result.correct === result.total ? tr("Le știi pe toate", "You know them all") : result.won ? tr("Ai câștigat", "You won") : tr("Mai ascultă o dată", "Give it another listen")}</h1>
+        <p>{tr("Locul ", "Place ")}{place}{tr(" din ", " of ")}{list.length}{tr(", în ", ", in ")}{result.seconds} {result.seconds >= 20 ? tr("de secunde", "seconds") : tr("secunde", "seconds")}{tr(". Afișul e în colecția ta.", ". The poster is in your collection.")}</p>
       </section>
       {result.won
-        ? <a className="done-coupon" href="#eu/premii"><span><b>{artist.coupon.title}</b>{artist.coupon.where}</span><u>Vezi cuponul</u></a>
-        : <p className="done-coupon">Îți trebuiau trei răspunsuri corecte pentru cupon.</p>}
-      <section className="pad"><h2>Clasament</h2><Board artistId={artist.id} me={me} /></section>
+        ? <a className="done-coupon" href="#eu/premii"><span><b>{artist.coupon.title}</b>{artist.coupon.where}</span><u>{tr("Vezi cuponul", "See the coupon")}</u></a>
+        : <p className="done-coupon">{tr("Îți trebuiau trei răspunsuri corecte pentru cupon.", "You needed three right answers for the coupon.")}</p>}
+      <section className="pad"><h2>{tr("Clasament", "Ranking")}</h2><Board artistId={artist.id} me={me} /></section>
       <div className="pad done-next">
-        <a className="btn" href="#lumini">Aprinde telefonul cu publicul</a>
-        <a className="text-btn" href="#">Înapoi acasă</a>
+        <a className="btn" href="#lumini">{tr("Aprinde telefonul cu publicul", "Light up your phone with the crowd")}</a>
+        <a className="text-btn" href="#">{tr("Înapoi acasă", "Back home")}</a>
       </div>
     </main>
   );

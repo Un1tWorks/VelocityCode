@@ -4,14 +4,16 @@ import { useState } from "react";
 import type { OrganizerOptions } from "@/lib/types";
 import { draftCampaign, isDemo } from "../api";
 import { type Brief, setBrief, update } from "./store";
+import { tr } from "../i18n";
+import { sv } from "../server-text";
 
 type Text = "artist" | "objective" | "reward" | "stock";
 type Named = { id: string; name: string };
 
-const required: [Text, string][] = [
-  ["objective", "Scrie ce vrea sponsorul să obțină."],
-  ["artist", "Scrie artistul ai cărui fani joacă."],
-  ["reward", "Scrie ce câștigă fanii."],
+const required = (): [Text, string][] => [
+  ["objective", tr("Scrie ce vrea sponsorul să obțină.", "Write what the sponsor wants to achieve.")],
+  ["artist", tr("Scrie artistul ai cărui fani joacă.", "Write the artist whose fans are playing.")],
+  ["reward", tr("Scrie ce câștigă fanii.", "Write what fans win.")],
 ];
 
 export function BriefStep({ brief, options, hasDraft }: { brief: Brief; options: OrganizerOptions; hasDraft: boolean }) {
@@ -49,9 +51,9 @@ export function BriefStep({ brief, options, hasDraft }: { brief: Brief; options:
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const gap = required.find(([f]) => !brief[f].trim());
+    const gap = required().find(([f]) => !brief[f].trim());
     if (gap) return fail(...gap);
-    if (brief.stock && Number(brief.stock) === 0) return fail("stock", "Ai nevoie de cel puțin un premiu. Lasă gol dacă sunt nelimitate.");
+    if (brief.stock && Number(brief.stock) === 0) return fail("stock", tr("Ai nevoie de cel puțin un premiu. Lasă gol dacă sunt nelimitate.", "You need at least one prize. Leave it empty if there's no limit."));
     setError(null);
     setBusy(true);
     try {
@@ -66,10 +68,14 @@ export function BriefStep({ brief, options, hasDraft }: { brief: Brief; options:
       update({
         step: "draft", created: null,
         brief: { ...brief, eventId: event.id, sponsorId: sponsor.id },
-        draft: { ...draft, rewardTitle: draft.rewardTitle.charAt(0).toUpperCase() + draft.rewardTitle.slice(1), rewardScoreThreshold: need * 10, questions: draft.questions.map((q) => ({ ...q, points: 10 })) },
+        draft: {
+          ...draft, name: sv(draft.name), description: sv(draft.description), rewardScoreThreshold: need * 10,
+          rewardTitle: draft.rewardTitle.charAt(0).toUpperCase() + draft.rewardTitle.slice(1),
+          questions: draft.questions.map((q) => ({ ...q, prompt: sv(q.prompt), options: q.options.map(sv), points: 10 })),
+        },
       });
     } catch {
-      setError({ text: "Nu am putut pregăti campania. Verifică internetul și încearcă din nou. Ce ai scris rămâne aici." });
+      setError({ text: tr("Nu am putut pregăti campania. Verifică internetul și încearcă din nou. Ce ai scris rămâne aici.", "Couldn't prepare the campaign. Check your internet and try again. What you wrote stays here.") });
       setBusy(false);
     }
   }
@@ -78,40 +84,40 @@ export function BriefStep({ brief, options, hasDraft }: { brief: Brief; options:
     <form className="brief" onSubmit={submit} data-busy={busy || undefined} noValidate>
       <fieldset disabled={busy}>
         <div className="brief-head">
-          <h1>Campanie nouă</h1>
+          <h1>{tr("Campanie nouă", "New campaign")}</h1>
           <button
             type="button" className="org-link"
-            onClick={() => { setError(null); setBrief({ artist: "Nova Kane", objective: "aducă lumea la stand", reward: "o băutură rece", stock: "50" }); }}
+            onClick={() => { setError(null); setBrief({ artist: "Nova Kane", objective: tr("aducă lumea la stand", "bring people to the booth"), reward: tr("o băutură rece", "a cold drink"), stock: "50" }); }}
           >
-            Completează un exemplu
+            {tr("Completează un exemplu", "Fill in an example")}
           </button>
         </div>
         <p className="madlib">
-          La {pick("Festival", event, options.events, (eventId) => setBrief({ eventId }))},{" "}
+          {tr("La ", "At ")}{pick("Festival", event, options.events, (eventId) => setBrief({ eventId }))},{" "}
           {pick("Sponsor", sponsor, options.sponsors, (sponsorId) => setBrief({ sponsorId }))}{" "}
-          vrea să {blank("objective", "Ce vrea sponsorul să obțină", "aducă lumea la stand")}.
-          {" "}Fanii {blank("artist", "Artist", "numele artistului")} răspund la cinci întrebări și câștigă {blank("reward", "Premiu", "premiul")}.
-          {" "}Premii pregătite: {blank("stock", "Câte premii sunt, gol înseamnă nelimitat", "nelimitat")}.
+          {tr("vrea să ", "wants to ")}{blank("objective", tr("Ce vrea sponsorul să obțină", "What the sponsor wants to achieve"), tr("aducă lumea la stand", "bring people to the booth"))}.
+          {" "}{tr("Fanii ", "Fans of ")}{blank("artist", "Artist", tr("numele artistului", "artist name"))}{tr(" răspund la cinci întrebări și câștigă ", " answer five questions and win ")}{blank("reward", tr("Premiu", "Prize"), tr("premiul", "the prize"))}.
+          {" "}{tr("Premii pregătite: ", "Prizes ready: ")}{blank("stock", tr("Câte premii sunt, gol înseamnă nelimitat", "How many prizes, empty means no limit"), tr("nelimitat", "no limit"))}.
         </p>
 
         <div className="brief-more">
           <div>
-            <label htmlFor="brief-facts">Ce știi sigur despre {brief.artist.trim() || "artist"}?</label>
-            <p id="facts-help">AI-ul întreabă despre artist doar din ce scrii aici. Dacă lași gol, întreabă despre festival și sponsor.</p>
+            <label htmlFor="brief-facts">{tr("Ce știi sigur despre ", "What do you know for sure about ")}{brief.artist.trim() || "artist"}?</label>
+            <p id="facts-help">{tr("AI-ul întreabă despre artist doar din ce scrii aici. Dacă lași gol, întreabă despre festival și sponsor.", "The AI asks about the artist only from what you write here. If you leave it empty, it asks about the festival and the sponsor.")}</p>
             <textarea id="brief-facts" className="org-field" rows={3} aria-describedby="facts-help" value={brief.facts} onChange={(e) => setBrief({ facts: e.target.value })} />
           </div>
           <label className="org-check">
             <input type="checkbox" checked={brief.adult} onChange={(e) => setBrief({ adult: e.target.checked })} />
-            Premiul e doar pentru 18+. Standul verifică actul.
+            {tr("Premiul e doar pentru 18+. Standul verifică actul.", "The prize is 18+ only. The booth checks ID.")}
           </label>
         </div>
       </fieldset>
       <Running list={options.campaigns.filter((c) => c.status !== "draft")} />
 
       <div className="org-bar">
-        {hasDraft && !busy && <button type="button" className="org-link" onClick={() => update({ step: "draft" })}>Înapoi la întrebări</button>}
+        {hasDraft && !busy && <button type="button" className="org-link" onClick={() => update({ step: "draft" })}>{tr("Înapoi la întrebări", "Back to the questions")}</button>}
         <p role="alert">{error?.text}</p>
-        <button className="org-btn" disabled={busy}>{busy ? "Pregătesc campania…" : hasDraft ? "Scrie alte întrebări" : "Pregătește campania"}</button>
+        <button className="org-btn" disabled={busy}>{busy ? tr("Pregătesc campania…", "Preparing the campaign…") : hasDraft ? tr("Scrie alte întrebări", "Write other questions") : tr("Pregătește campania", "Prepare the campaign")}</button>
       </div>
     </form>
   );
@@ -122,13 +128,13 @@ function Running({ list }: { list: OrganizerOptions["campaigns"] }) {
   if (!list.length) return null;
   return (
     <section className="running" aria-labelledby="running">
-      <h2 id="running">Campaniile tale</h2>
+      <h2 id="running">{tr("Campaniile tale", "Your campaigns")}</h2>
       <ul>
         {list.map((c) => (
           <li key={c.id}>
-            <span>{c.name}<small>{c.isSimulation ? "date simulate" : { active: "pornită", paused: "în pauză", completed: "încheiată", draft: "" }[c.status]}</small></span>
-            {!c.isSimulation && <a href={`/stage/${c.id}`} target="_blank">Ecran</a>}
-            <a href={`/analytics/${c.id}`} target="_blank">Cifre</a>
+            <span>{sv(c.name)}<small>{c.isSimulation ? tr("date simulate", "simulated data") : { active: tr("pornită", "live"), paused: tr("în pauză", "paused"), completed: tr("încheiată", "finished"), draft: "" }[c.status]}</small></span>
+            {!c.isSimulation && <a href={`/stage/${c.id}`} target="_blank">{tr("Ecran", "Screen")}</a>}
+            <a href={`/analytics/${c.id}`} target="_blank">{tr("Cifre", "Numbers")}</a>
           </li>
         ))}
       </ul>

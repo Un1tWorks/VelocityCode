@@ -1,17 +1,18 @@
 "use client";
 
 import { type RefObject, useSyncExternalStore } from "react";
+import { tr } from "../i18n";
 import "./install.css";
 
 const t = {
-  cta: "Instalează",
-  close: "Închide",
-  iosTitle: "Instalează pe iPhone",
-  ios: ["Apasă butonul de partajare din Safari.", "Alege adăugarea pe ecranul principal.", "Confirmă. Aplicația apare lângă celelalte."],
-  iosNote: "Dacă nu vezi butonul de partajare, caută-l în meniul cu trei puncte. Dacă ai deschis pagina din Instagram sau WhatsApp, deschide-o întâi în Safari.",
-  otherTitle: "Instalează aplicația",
-  other: ["Deschide meniul browserului.", "Alege instalarea aplicației sau adăugarea pe ecranul principal.", "Confirmă. Aplicația apare lângă celelalte."],
-  otherNote: "Dacă opțiunea lipsește, deschide pagina în Chrome sau Edge. Poate o ai deja instalată.",
+  get cta() { return tr("Instalează", "Install"); },
+  get close() { return tr("Închide", "Close"); },
+  get iosTitle() { return tr("Instalează pe iPhone", "Install on iPhone"); },
+  get ios() { return [tr("Apasă butonul de partajare din Safari.", "Tap the share button in Safari."), tr("Alege adăugarea pe ecranul principal.", "Choose to add it to the home screen."), tr("Confirmă. Aplicația apare lângă celelalte.", "Confirm. The app shows up next to your others.")]; },
+  get iosNote() { return tr("Dacă nu vezi butonul de partajare, caută-l în meniul cu trei puncte. Dacă ai deschis pagina din Instagram sau WhatsApp, deschide-o întâi în Safari.", "If you can't see the share button, look in the three-dot menu. If you opened this page from Instagram or WhatsApp, open it in Safari first."); },
+  get otherTitle() { return tr("Instalează aplicația", "Install the app"); },
+  get other() { return [tr("Deschide meniul browserului.", "Open the browser menu."), tr("Alege instalarea aplicației sau adăugarea pe ecranul principal.", "Choose to install the app or add it to the home screen."), tr("Confirmă. Aplicația apare lângă celelalte.", "Confirm. The app shows up next to your others.")]; },
+  get otherNote() { return tr("Dacă opțiunea lipsește, deschide pagina în Chrome sau Edge. Poate o ai deja instalată.", "If the option is missing, open the page in Chrome or Edge. You may already have it installed."); },
 };
 
 // Evenimentul există doar în Chrome, Edge și Samsung Internet.

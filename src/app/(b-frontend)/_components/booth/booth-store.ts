@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { locale } from "../i18n";
 
 // PIN-ul stă doar cât e deschisă fila. Lista e jurnalul acestui telefon, nu totalul campaniei.
 
@@ -45,4 +46,4 @@ export const clearChecks = () => writeLog(none);
 export const findCheck = (token: string) => readLog().find((c) => c.token === token);
 export const useChecks = () => useSyncExternalStore(subscribe, readLog, () => none);
 
-export const hour = (at: number) => new Date(at).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" });
+export const hour = (at: number) => new Date(at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });

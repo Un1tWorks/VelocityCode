@@ -1,16 +1,18 @@
 // Jocul Drop, date demo. Lista de răspunsuri ține loc de server: ecranul primește doar cerințele
 // și verdictul, niciodată lista. Când A face ruta, un model AI va judeca și ce nu e pe listă.
+import { getLang, tr, type Lang } from "./i18n";
+import { bankEn } from "./mock-drop-en";
 import { artists } from "./mock-fan";
 
 /** Treptele, de la ce spune toată lumea la ce nu spune nimeni. Un punct înseamnă 10 metri. */
 export const dropGrades = [
-  { name: "Nimic", points: 0, line: "Globul a rămas pe loc." },
-  { name: "Hit de radio", points: 10, line: "L-au spus toți." },
-  { name: "Remix", points: 15, line: "Părea rar. Mulți au gândit la fel." },
-  { name: "Fața B", points: 30, line: "Îl știu cei care ascultă tot albumul." },
-  { name: "Vinil rar", points: 60, line: "Puțini au ajuns până aici." },
-  { name: "Demo pierdut", points: 85, line: "Aproape nimeni nu și l-a amintit." },
-  { name: "Nelansată", points: 100, line: "Doar tu ai spus asta." },
+  { get name() { return tr("Nimic", "Nothing"); }, points: 0, get line() { return tr("Globul a rămas pe loc.", "The ball didn't move."); } },
+  { get name() { return tr("Hit de radio", "Radio hit"); }, points: 10, get line() { return tr("L-au spus toți.", "Everyone said it."); } },
+  { get name() { return tr("Remix", "Remix"); }, points: 15, get line() { return tr("Părea rar. Mulți au gândit la fel.", "It felt rare. Plenty of people thought the same."); } },
+  { get name() { return tr("Fața B", "B-side"); }, points: 30, get line() { return tr("Îl știu cei care ascultă tot albumul.", "Known by those who play the whole album."); } },
+  { get name() { return tr("Vinil rar", "Rare vinyl"); }, points: 60, get line() { return tr("Puțini au ajuns până aici.", "Few people made it this deep."); } },
+  { get name() { return tr("Demo pierdut", "Lost demo"); }, points: 85, get line() { return tr("Aproape nimeni nu și l-a amintit.", "Almost nobody remembered it."); } },
+  { get name() { return tr("Nelansată", "Unreleased"); }, points: 100, get line() { return tr("Doar tu ai spus asta.", "Only you said this."); } },
 ] as const;
 
 export type DropPrompt = { id: number; text: string };
@@ -47,23 +49,26 @@ const bank: [string, string][] = [
 ];
 
 /** Cerința legată de festival: melodiile din programul de azi. Răspunsurile sunt pe paginile artiștilor. */
-const songs: [string, string] = [
-  "O melodie de la un artist din programul de azi",
+const songs = (): [string, string] => [
+  tr("O melodie de la un artist din programul de azi", "A song by an artist playing today"),
   [0, 9, 1, 2, 3, 4].map((i) => artists.map((x) => x.songs[i]).filter(Boolean).join(", ")).join(" | ").replace(/, oraș/g, " oraș"),
 ];
 
 type Entry = { answer: string; grade: number; forms: string[] };
-const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9&]+/g, " ").trim().replace(/^(un|o|niste|pe|in|la) (?=.)/, "");
-/** Fără articol și plural, ca „tobele”, „tobă” și „tobe” să însemne același lucru. */
-const stem = (s: string) => { const x = s.replace(/(urile|urilor|uri|ile|ele|ului|ul|le|ii|a|e|i|u)$/, ""); return x.length > 2 ? x : s; };
+const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9&]+/g, " ").trim().replace(tr(/^(un|o|niste|pe|in|la) (?=.)/, /^((the|an?|some|my|your) )+(?=.)/), "");
+/** Fără articol și plural, ca „tobele”, „tobă” și „tobe” să însemne același lucru. În engleză cad pluralul și „-ing”. */
+const stem = (s: string) => { const x = s.replace(tr(/(urile|urilor|uri|ile|ele|ului|ul|le|ii|a|e|i|u)$/, /(ies|ing|es|s|y|e)$/), ""); return x.length > 2 ? x : s; };
 
-const prompts = [...bank, songs].map(([text, lists]) => ({
+type Prompt = { text: string; entries: Entry[] };
+const ready: Partial<Record<Lang, Prompt[]>> = {};
+/** Lista în limba aleasă, făcută o singură dată pentru fiecare limbă. */
+const prompts = (): Prompt[] => (ready[getLang()] ??= [...tr(bank, bankEn), songs()].map(([text, lists]) => ({
   text,
   entries: lists.split("|").flatMap((list, g) => list.split(",").map((x) => x.trim()).filter(Boolean).map((x): Entry => {
     const forms = x.split("/");
     return { answer: forms[0], grade: g + 1, forms: forms.map(plain) };
   })),
-}));
+})));
 
 function distance(a: string, b: string) {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -76,13 +81,13 @@ function distance(a: string, b: string) {
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-export const dropPromptCount = prompts.length;
-export const dropPrompt = (id: number): DropPrompt | undefined => prompts[id] && { id, text: prompts[id].text };
+export const dropPromptCount = bank.length + 1;
+export const dropPrompt = (id: number): DropPrompt | undefined => prompts()[id] && { id, text: prompts()[id].text };
 
 /** Nimic nu se repetă până nu ai trecut prin toate cerințele. */
 export function dealDrop(count: number, seen: number[]): DropPrompt[] {
   const mix = (ids: number[]) => ids.map((id) => [Math.random(), id]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
-  const all = prompts.map((_, id) => id);
+  const all = prompts().map((_, id) => id);
   const fresh = mix(all.filter((id) => !seen.includes(id)));
   return [...fresh, ...mix(all.filter((id) => seen.includes(id)))].slice(0, count).map((id) => dropPrompt(id)!);
 }
@@ -92,7 +97,7 @@ export async function judgeDrop(id: number, text: string): Promise<DropVerdict |
   await wait(180);
   const said = plain(text);
   if (said.length < 2) return null;
-  const { entries } = prompts[id];
+  const { entries } = prompts()[id];
   const root = stem(said);
   const slack = said.length >= 10 ? 2 : said.length >= 5 ? 1 : 0;
   const hit =
@@ -105,13 +110,13 @@ export async function judgeDrop(id: number, text: string): Promise<DropVerdict |
 
 /** Câteva răspunsuri pe care nu le-a spus aproape nimeni, arătate abia la final. */
 export const rareDrop = (id: number): string[] => {
-  const rare = prompts[id].entries.filter((e) => e.grade === 6);
+  const rare = prompts()[id].entries.filter((e) => e.grade === 6);
   return [0, 1].map((i) => rare[(id * 5 + i * 3) % rare.length].answer);
 };
 
 /** Pentru demo: un răspuns de pe o treaptă la întâmplare, ca să se vadă toate. */
 export const anyDrop = (id: number): string => {
-  const grade = 1 + Math.floor(Math.random() * 6), { entries } = prompts[id];
+  const grade = 1 + Math.floor(Math.random() * 6), { entries } = prompts()[id];
   const pool = entries.filter((e) => e.grade === grade);
   return (pool[Math.floor(Math.random() * pool.length)] ?? entries[0]).answer;
 };
@@ -126,7 +131,7 @@ export function rivalDrop(id: number, rating: number): DropVerdict {
   const skill = Math.min(0.9, Math.max(0.1, (rating - 700) / 900));
   const roll = Math.random();
   const grade = roll < 0.08 ? 0 : Math.min(6, 1 + Math.floor(Math.random() ** (2.3 - skill) * 6));
-  const pool = prompts[id].entries.filter((e) => e.grade === grade);
+  const pool = prompts()[id].entries.filter((e) => e.grade === grade);
   return pool.length ? { answer: pool[Math.floor(Math.random() * pool.length)].answer, grade } : { answer: "", grade: 0 };
 }
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { add, type Light, noise, type Paint, renderLed, rgb, VIOLET } from "./led";
+import { locale, tr } from "../i18n";
 
 // Lumea jocului Drop, desenată toată din LED-uri: scena de pe dig, apa de sub ea și globul care cade.
 // Un LED înseamnă 4 metri pe înălțime.
@@ -48,7 +49,7 @@ function painter(s: { d: number; r: number }, dive: Dive, at: number): Paint {
   // Tot ce ține de un rând se calculează o singură dată.
   const c0: Light = [0, 0, 0];
   let m = 0, row = 0, left = 0, right = 0, rays = 0, y = 0, beast: string[] | null = null, bx = 0, by = 0, back = false, beastLight: Light = CYAN;
-  let tr = 0, hitAge = 9;
+  let trail = 0, hitAge = 9;
   return (c, o) => {
     const { t, cols, rows } = c;
     if (c.i === 0) {
@@ -70,7 +71,7 @@ function painter(s: { d: number; r: number }, dive: Dive, at: number): Paint {
         if (by >= 0 && by < art.length) beast = art;
         beastLight = [CYAN, PINK, AMBER, WHITE][(kind + band) % 4];
       }
-      if (c.j === 0) { tr = (s.r / STEP - floor(s.d / STEP)) / (cols / 2); hitAge = dive.hit ? (performance.now() - dive.hit.at) / 1000 : 9; }
+      if (c.j === 0) { trail = (s.r / STEP - floor(s.d / STEP)) / (cols / 2); hitAge = dive.hit ? (performance.now() - dive.hit.at) / 1000 : 9; }
     }
 
     const { x } = c;
@@ -115,7 +116,7 @@ function painter(s: { d: number; r: number }, dive: Dive, at: number): Paint {
       const ring = exp(-(((r - hitAge * 1.5) / 0.1) ** 2)) + exp(-(((r - hitAge * 0.9) / 0.07) ** 2)) * 0.7;
       add(o, gradeLight[dive.hit.grade], (ring * 1.3 + exp(-r * 3) * 0.5) * (1 - hitAge / 1.8) * min(1, dive.hit.grade / 2));
     }
-    if (dive.rival !== undefined) body(o, x - 0.42, y - tr, 0.13, "disco", t, RED);
+    if (dive.rival !== undefined) body(o, x - 0.42, y - trail, 0.13, "disco", t, RED);
     body(o, x, y, 0.23, dive.ball, t, null);
   };
 }
@@ -157,11 +158,11 @@ function body(o: Light, x: number, y: number, size: number, ball: Ball, t: numbe
 export const ballAlone = (ball: Ball): Paint => (c, o) => body(o, c.x, c.y + (ball === "meduza" ? 0.3 : 0), ball === "meduza" ? 0.62 : 0.8, ball, c.t, null);
 
 /** Ce vezi pe drum, în stânga riglei. */
-const sights: [number, string][] = [
-  [80, "Aici cad brățările"], [260, "Se mai aude doar basul"], [520, "Un telefon încă filmează"], [900, "Pana chitaristului"], [1400, "Meduză cu bilet VIP"],
-  [2100, "Aici nu mai ai semnal"], [2900, "Boxa de la ediția trecută"], [3700, "Mai jos nu a filmat nimeni"], [4600, "Se vede o lumină"], [5500, "Se aude altă muzică"], [6300, "Cineva numără până la trei"],
+const sights = (): [number, string][] => [
+  [80, tr("Aici cad brățările", "Wristbands end up here")], [260, tr("Se mai aude doar basul", "Only the bass gets this far")], [520, tr("Un telefon încă filmează", "A phone, still filming")], [900, tr("Pana chitaristului", "The guitarist's pick")], [1400, tr("Meduză cu bilet VIP", "Jellyfish with a VIP ticket")],
+  [2100, tr("Aici nu mai ai semnal", "No signal from here on")], [2900, tr("Boxa de la ediția trecută", "A speaker from last year")], [3700, tr("Mai jos nu a filmat nimeni", "Nobody has filmed below this")], [4600, tr("Se vede o lumină", "There's a light")], [5500, tr("Se aude altă muzică", "Different music down here")], [6300, tr("Cineva numără până la trei", "Someone counts to three")],
 ];
-const metres = (m: number) => `${Math.round(m).toLocaleString("ro-RO")} m`;
+const metres = (m: number) => `${Math.round(m).toLocaleString(locale())} m`;
 
 /** `dive` e citit la fiecare cadru, fără randări React. */
 export function Abyss({ dive, at = 0.6, ruler = false }: { dive: React.RefObject<Dive>; at?: number; ruler?: boolean }) {
@@ -190,7 +191,7 @@ export function Abyss({ dive, at = 0.6, ruler = false }: { dive: React.RefObject
       g.fillStyle = "#ff5a45"; g.fillRect(w - 74, line - 13, 74, 26);
       g.fillStyle = "#1c0710"; g.font = `700 14px ${font}`; g.fillText(metres(s.d), w - 10, line + 1);
       g.textAlign = "left"; g.font = `600 13px ${font}`;
-      for (const [m, text] of sights) {
+      for (const [m, text] of sights()) {
         const y = line + (m - s.d) * px;
         if (y < line + 40 || y > h + 20) continue;
         g.fillStyle = "rgb(11 9 18 / .78)"; g.fillRect(10, y - 13, g.measureText(text).width + 20, 26);

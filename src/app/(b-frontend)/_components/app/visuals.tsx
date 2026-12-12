@@ -10,6 +10,7 @@ import phone from "./photos/telefon.webp";
 import redBull from "./photos/red-bull.webp";
 import trioAsfalt from "./photos/trio-asfalt.webp";
 import veraHalo from "./photos/vera-halo.webp";
+import { tr } from "../i18n";
 
 // Poze Unsplash (licență gratuită), alese ca siluete: artiștii demo sunt fictivi. Sursele sunt în photos/SURSE.md.
 const photos: Record<string, { src: StaticImageData; at: string }> = {
@@ -36,9 +37,9 @@ export const Can = ({ id, sizes = "10rem" }: { id: CanId; sizes?: string }) => <
 /** Sub orice ecran cu branduri: spune clar că nu sunt parteneri și cui îi aparțin pozele. */
 export const BrandNote = ({ children }: { children?: React.ReactNode }) => (
   <p className="demo-note">
-    {children} Brandurile sunt exemple pentru demo, nu parteneri. Poze decupate:{" "}
-    <a href="https://commons.wikimedia.org/wiki/File:Redbull_Dose.jpg" target="_blank" rel="noreferrer">Red Bull de DYVER</a>,{" "}
-    <a href="https://commons.wikimedia.org/wiki/File:Can_of_Monster_Energy_drink_sold_in_China_(0.33_l),_on_white_background.jpg" target="_blank" rel="noreferrer">Monster de Bxxiaolin și Pittigrilli</a>,{" "}
+    {children}{tr(" Brandurile sunt exemple pentru demo, nu parteneri. Poze decupate:", " The brands are demo examples, not partners. Cropped photos:")}{" "}
+    <a href="https://commons.wikimedia.org/wiki/File:Redbull_Dose.jpg" target="_blank" rel="noreferrer">{tr("Red Bull de DYVER", "Red Bull by DYVER")}</a>,{" "}
+    <a href="https://commons.wikimedia.org/wiki/File:Can_of_Monster_Energy_drink_sold_in_China_(0.33_l),_on_white_background.jpg" target="_blank" rel="noreferrer">{tr("Monster de Bxxiaolin și Pittigrilli", "Monster by Bxxiaolin and Pittigrilli")}</a>,{" "}
     <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ro" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.
   </p>
 );

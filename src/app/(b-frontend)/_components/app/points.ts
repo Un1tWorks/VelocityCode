@@ -1,5 +1,6 @@
 import { type Artist, artists, demoSeconds, HOLD, makeCode, offerById } from "../api";
 import { type Fan, type Order, updateFan } from "./fan-store";
+import { tr } from "../i18n";
 
 // Un singur portofel: jocurile și misiunile aduc puncte, standurile iau puncte.
 // Demo: totul stă pe telefon. Cu serverul conectat, soldul și rezervările se țin acolo.
@@ -8,7 +9,7 @@ export const DROP_RUNS = 5;
 export const dropPoints = (metres: number) => Math.min(70, Math.round(metres / 100));
 
 /** „12 puncte”, dar „134 de puncte”. */
-export const points = (n: number) => (n === 1 ? "1 punct" : `${n} ${n % 100 > 19 || (n > 0 && n % 100 === 0) ? "de " : ""}puncte`);
+export const points = (n: number) => (n === 1 ? tr("1 punct", "1 point") : tr(`${n} ${n % 100 > 19 || (n > 0 && n % 100 === 0) ? "de " : ""}puncte`, `${n} points`));
 
 export const orderState = (o: Order, now: number) => (o.done ? "luat" : now - o.at < HOLD ? "activ" : "expirat");
 export const earned = (fan: Fan) => fan.log.reduce((s, e) => s + e.points, 0);
@@ -50,11 +51,11 @@ export const pickUp = (id: string) => {
 
 /** Cu cât strângi mai multe puncte, cu atât ajungi mai aproape de scenă. Fiecare loc aduce o culoare de mască. */
 export const ranks = [
-  { name: "La poartă", from: 0, color: "#8f78ff" },
-  { name: "Mijlocul mulțimii", from: 80, color: "#2fc6e8" },
-  { name: "Primul rând", from: 200, color: "#ff5cc0" },
-  { name: "Lângă boxe", from: 360, color: "#ffb03a" },
-  { name: "Pe scenă", from: 560, color: "#ff5a45" },
+  { get name() { return tr("La poartă", "At the gate"); }, from: 0, color: "#8f78ff" },
+  { get name() { return tr("Mijlocul mulțimii", "Mid-crowd"); }, from: 80, color: "#2fc6e8" },
+  { get name() { return tr("Primul rând", "Front row"); }, from: 200, color: "#ff5cc0" },
+  { get name() { return tr("Lângă boxe", "By the speakers"); }, from: 360, color: "#ffb03a" },
+  { get name() { return tr("Pe scenă", "On stage"); }, from: 560, color: "#ff5a45" },
 ];
 export function rankOf(points: number) {
   const i = ranks.filter((r) => points >= r.from).length - 1, next = ranks[i + 1];
@@ -67,14 +68,14 @@ export type Mission = { id: string; text: string; points: number; have: number; 
 export function missionsOf(fan: Fan, next: Artist): Mission[] {
   const did = (what: string) => Number(fan.did.includes(what));
   return [
-    { id: "bratara", text: "Activează brățara", points: 30, have: 1, need: 1, to: "#eu" },
-    { id: "artisti", text: "Joacă la trei artiști", points: 40, have: artists.filter((x) => fan.results[x.id]).length, need: 3, to: "#jocuri" },
-    { id: "adanc", text: "Coboară la 3.000 m în Drop", points: 30, have: fan.drop.best, need: 3000, to: "#drop", unit: " m" },
-    { id: "stand", text: "Ridică ceva de la un stand", points: 25, have: fan.orders.filter((o) => o.done).length, need: 1, to: "#standuri" },
-    { id: "lumini", text: "Aprinde telefonul odată cu publicul", points: 20, have: did("lumini"), need: 1, to: "#lumini" },
-    { id: "selfie", text: "Fă selfie-ul serii", points: 20, have: did("selfie"), need: 1, to: "#selfie" },
-    { id: "bis", text: "Votează o piesă pentru bis", points: 15, have: Object.keys(fan.votes).length, need: 1, to: `#artist/${next.id}` },
-    { id: "program", text: "Pune trei concerte în programul tău", points: 15, have: fan.saved.length, need: 3, to: "#program" },
+    { id: "bratara", text: tr("Activează brățara", "Activate your wristband"), points: 30, have: 1, need: 1, to: "#eu" },
+    { id: "artisti", text: tr("Joacă la trei artiști", "Play with three artists"), points: 40, have: artists.filter((x) => fan.results[x.id]).length, need: 3, to: "#jocuri" },
+    { id: "adanc", text: tr("Coboară la 3.000 m în Drop", "Go down to 3,000 m in Drop"), points: 30, have: fan.drop.best, need: 3000, to: "#drop", unit: " m" },
+    { id: "stand", text: tr("Ridică ceva de la un stand", "Pick something up from a booth"), points: 25, have: fan.orders.filter((o) => o.done).length, need: 1, to: "#standuri" },
+    { id: "lumini", text: tr("Aprinde telefonul odată cu publicul", "Light up your phone with the crowd"), points: 20, have: did("lumini"), need: 1, to: "#lumini" },
+    { id: "selfie", text: tr("Fă selfie-ul serii", "Take tonight's selfie"), points: 20, have: did("selfie"), need: 1, to: "#selfie" },
+    { id: "bis", text: tr("Votează o piesă pentru bis", "Vote for an encore song"), points: 15, have: Object.keys(fan.votes).length, need: 1, to: `#artist/${next.id}` },
+    { id: "program", text: tr("Pune trei concerte în programul tău", "Add three concerts to your line-up"), points: 15, have: fan.saved.length, need: 3, to: "#program" },
   ];
 }
 export const claimed = (fan: Fan, m: Mission) => fan.log.some((e) => e.key === `misiune-${m.id}`);

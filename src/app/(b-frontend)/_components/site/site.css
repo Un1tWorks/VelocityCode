@@ -77,7 +77,8 @@
   padding: var(--bar-top) var(--edge) 0;
 }
 .toplink { justify-self: start; padding-block: 0.75rem; font-size: 0.9375rem; font-weight: 500; }
-.toplink-end { justify-self: end; }
+.toplink-end { display: flex; align-items: center; justify-self: end; gap: 0.5rem; }
+.toplink-end .lang-switch { color: inherit; }
 .toplink:hover { text-decoration: underline; text-underline-offset: 0.35em; }
 .logo { width: var(--bar-w); cursor: pointer; }
 .logo-svg { display: block; width: 100%; }

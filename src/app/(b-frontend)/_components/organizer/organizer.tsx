@@ -8,6 +8,8 @@ import { BriefStep } from "./brief";
 import { DraftStep } from "./draft";
 import { LiveStep } from "./live";
 import { empty, readOrganizer, update, useOrganizer } from "./store";
+import { tr } from "../i18n";
+import { LangSwitch } from "../lang-root";
 import "../brand.css";
 import "./organizer.css";
 
@@ -34,13 +36,13 @@ export function Organizer() {
   if (!state) body = null;
   else if (state.step === "live" && state.created && state.draft) {
     body = <LiveStep id={state.created.campaignId} name={state.draft.name} joinUrl={state.created.joinUrl} />;
-  } else if (!options) body = <p className="org-wait">Se încarcă…</p>;
+  } else if (!options) body = <p className="org-wait">{tr("Se încarcă…", "Loading…")}</p>;
   else if (options === "error") {
     body = (
       <div className="org-wait" role="alert">
-        <p>Serverul nu răspunde, deci nu putem porni o campanie adevărată acum.</p>
-        <button type="button" className="org-btn" onClick={() => { setOptions(null); load(false); }}>Încearcă din nou</button>
-        <p><button type="button" className="org-link" onClick={() => { setOptions(null); load(true); }}>Fă o campanie de probă, doar în acest browser</button></p>
+        <p>{tr("Serverul nu răspunde, deci nu putem porni o campanie adevărată acum.", "The server isn't responding, so we can't start a real campaign right now.")}</p>
+        <button type="button" className="org-btn" onClick={() => { setOptions(null); load(false); }}>{tr("Încearcă din nou", "Try again")}</button>
+        <p><button type="button" className="org-link" onClick={() => { setOptions(null); load(true); }}>{tr("Fă o campanie de probă, doar în acest browser", "Make a practice campaign, in this browser only")}</button></p>
       </div>
     );
   } else if (state.step === "draft" && state.draft) {
@@ -52,8 +54,9 @@ export function Organizer() {
       <header className="org-top">
         {/* Încărcare completă, ca pe home scroll-ul și intro-ul să pornească de la zero. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a href="/" aria-label="BOP-IT!, pagina principală"><Logo /></a>
-        <span>Organizator{demo && ", demo"}</span>
+        <a href="/" aria-label={tr("BOP-IT!, pagina principală", "BOP-IT!, home page")}><Logo /></a>
+        <span>{tr("Organizator", "Organizer")}{demo && ", demo"}</span>
+        <LangSwitch />
       </header>
       <main>{body}</main>
     </div>

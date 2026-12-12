@@ -1,6 +1,7 @@
 // DATE DEMO: brandurile sunt reale, dar puse doar ca exemplu. Nu sunt parteneri, iar prețurile și stocul sunt inventate.
 // Pe server, rezervarea și ridicarea trebuie făcute atomic, ca `issue_reward` și `redeem_reward`.
 import type { Art } from "./app/sprites";
+import { tr } from "./i18n";
 
 export type CanId = "red-bull" | "monster";
 /** `cans`: poze cu produsul, în locul desenului din LED-uri. `adult`: se dă doar de la 18 ani. */
@@ -10,52 +11,52 @@ export type Stand = { id: string; brand: string; about: string; where: string; a
 // Legea 42/2024 interzice energizantele la minori, inclusiv gratis, deci premiile Red Bull sunt de la 18 ani.
 export const stands: Stand[] = [
   {
-    id: "red-bull", brand: "Red Bull", about: "Energizante reci", where: "În dreapta scenei mari", a: "#5b8dff",
+    id: "red-bull", brand: "Red Bull", get about() { return tr("Energizante reci", "Cold energy drinks"); }, get where() { return tr("În dreapta scenei mari", "Right of the main stage"); }, a: "#5b8dff",
     offers: [
-      { id: "doza", name: "Un Red Bull", note: "Rece, de la 18 ani.", price: 40, left: 64, art: "doza", cans: ["red-bull"], adult: true },
-      { id: "doze", name: "Două Red Bull", note: "Unul e pentru prietenul care ține locul. De la 18 ani.", price: 70, left: 31, art: "doze", cans: ["red-bull", "red-bull"], adult: true },
-      { id: "ochelari", name: "Ochelari Red Bull", note: "Cu LED-uri, bateria ține până dimineața.", price: 160, left: 9, art: "ochelari" },
+      { id: "doza", get name() { return tr("Un Red Bull", "A Red Bull"); }, get note() { return tr("Rece, de la 18 ani.", "Cold, 18+ only."); }, price: 40, left: 64, art: "doza", cans: ["red-bull"], adult: true },
+      { id: "doze", get name() { return tr("Două Red Bull", "Two Red Bulls"); }, get note() { return tr("Unul e pentru prietenul care ține locul. De la 18 ani.", "One is for the friend saving your spot. 18+ only."); }, price: 70, left: 31, art: "doze", cans: ["red-bull", "red-bull"], adult: true },
+      { id: "ochelari", get name() { return tr("Ochelari Red Bull", "Red Bull glasses"); }, get note() { return tr("Cu LED-uri, bateria ține până dimineața.", "With LEDs, the battery lasts until morning."); }, price: 160, left: 9, art: "ochelari" },
     ],
   },
   {
-    id: "adidas", brand: "adidas", about: "Haine și accesorii", where: "La intrarea pe plajă", a: "#2fc6e8",
+    id: "adidas", brand: "adidas", get about() { return tr("Haine și accesorii", "Clothes and accessories"); }, get where() { return tr("La intrarea pe plajă", "At the beach entrance"); }, a: "#2fc6e8",
     offers: [
-      { id: "evantai", name: "Evantai adidas", note: "Se pliază și încape în buzunar.", price: 30, left: 48, art: "evantai" },
-      { id: "sapca", name: "Șapcă adidas", note: "Mărime universală.", price: 120, left: 17, art: "sapca" },
-      { id: "prosop", name: "Prosop adidas", note: "Un metru pe doi.", price: 220, left: 6, art: "prosop" },
+      { id: "evantai", get name() { return tr("Evantai adidas", "adidas fan"); }, get note() { return tr("Se pliază și încape în buzunar.", "It folds up and fits in your pocket."); }, price: 30, left: 48, art: "evantai" },
+      { id: "sapca", get name() { return tr("Șapcă adidas", "adidas cap"); }, get note() { return tr("Mărime universală.", "One size fits all."); }, price: 120, left: 17, art: "sapca" },
+      { id: "prosop", get name() { return tr("Prosop adidas", "adidas towel"); }, get note() { return tr("Un metru pe doi.", "One metre by two."); }, price: 220, left: 6, art: "prosop" },
     ],
   },
   {
-    id: "mcdonalds", brand: "McDonald's", about: "Mâncare caldă", where: "Lângă Poarta B", a: "#ffc72c",
+    id: "mcdonalds", brand: "McDonald's", get about() { return tr("Mâncare caldă", "Hot food"); }, get where() { return tr("Lângă Poarta B", "Next to Gate B"); }, a: "#ffc72c",
     offers: [
-      { id: "cartofi", name: "Cartofi McDonald's", note: "Porție mică, cu un sos.", price: 50, left: 52, art: "cartofi" },
-      { id: "sandvis", name: "Un Big Mac", note: "Cald, la cutie.", price: 90, left: 28, art: "sandvis" },
-      { id: "meniu", name: "McMenu pentru doi", note: "Doi burgeri și o porție de cartofi.", price: 170, left: 8, art: "meniu" },
+      { id: "cartofi", get name() { return tr("Cartofi McDonald's", "McDonald's fries"); }, get note() { return tr("Porție mică, cu un sos.", "Small portion, with one sauce."); }, price: 50, left: 52, art: "cartofi" },
+      { id: "sandvis", get name() { return tr("Un Big Mac", "A Big Mac"); }, get note() { return tr("Cald, la cutie.", "Hot, in the box."); }, price: 90, left: 28, art: "sandvis" },
+      { id: "meniu", get name() { return tr("McMenu pentru doi", "McMenu for two"); }, get note() { return tr("Doi burgeri și o porție de cartofi.", "Two burgers and a portion of fries."); }, price: 170, left: 8, art: "meniu" },
     ],
   },
   {
     // Id-urile vechi rămân, ca rezervările deja făcute pe telefoane să se deschidă.
-    id: "coca-cola", brand: "Coca-Cola", about: "Răcoritoare", where: "Barul de pe dig", a: "#ff5147",
+    id: "coca-cola", brand: "Coca-Cola", get about() { return tr("Răcoritoare", "Soft drinks"); }, get where() { return tr("Barul de pe dig", "The bar on the pier"); }, a: "#ff5147",
     offers: [
-      { id: "inghetata", name: "O doză Coca-Cola", note: "Cu sau fără zahăr.", price: 35, left: 40, art: "doza" },
-      { id: "limonada", name: "Coca-Cola cu gheață", note: "La pahar, cu lămâie.", price: 45, left: 57, art: "pahar" },
-      { id: "lanterna", name: "Lanternă Coca-Cola", note: "Se agață în cort.", price: 140, left: 11, art: "lanterna" },
+      { id: "inghetata", get name() { return tr("O doză Coca-Cola", "A can of Coca-Cola"); }, get note() { return tr("Cu sau fără zahăr.", "With or without sugar."); }, price: 35, left: 40, art: "doza" },
+      { id: "limonada", get name() { return tr("Coca-Cola cu gheață", "Coca-Cola with ice"); }, get note() { return tr("La pahar, cu lămâie.", "In a cup, with lemon."); }, price: 45, left: 57, art: "pahar" },
+      { id: "lanterna", get name() { return tr("Lanternă Coca-Cola", "Coca-Cola lantern"); }, get note() { return tr("Se agață în cort.", "Hang it in your tent."); }, price: 140, left: 11, art: "lanterna" },
     ],
   },
   {
-    id: "samsung", brand: "Samsung", about: "Baterie pentru telefon", where: "Între dig și scena mare", a: "#8f78ff",
+    id: "samsung", brand: "Samsung", get about() { return tr("Baterie pentru telefon", "Phone battery"); }, get where() { return tr("Între dig și scena mare", "Between the pier and the main stage"); }, a: "#8f78ff",
     offers: [
-      { id: "incarcare", name: "Încărcare rapidă", note: "30 de minute, în dulap cu cheie.", price: 20, left: 14, art: "incarcare" },
-      { id: "baterie", name: "Baterie Samsung", note: "Împrumutată, o aduci până la închidere.", price: 60, left: 12, art: "baterie" },
-      { id: "cablu", name: "Cablu Samsung", note: "Rămâne al tău.", price: 80, left: 20, art: "cablu" },
+      { id: "incarcare", get name() { return tr("Încărcare rapidă", "Fast charging"); }, get note() { return tr("30 de minute, în dulap cu cheie.", "30 minutes, in a locker."); }, price: 20, left: 14, art: "incarcare" },
+      { id: "baterie", get name() { return tr("Baterie Samsung", "Samsung battery"); }, get note() { return tr("Împrumutată, o aduci până la închidere.", "On loan, bring it back before closing."); }, price: 60, left: 12, art: "baterie" },
+      { id: "cablu", get name() { return tr("Cablu Samsung", "Samsung cable"); }, get note() { return tr("Rămâne al tău.", "Yours to keep."); }, price: 80, left: 20, art: "cablu" },
     ],
   },
   {
-    id: "mac", brand: "MAC", about: "Machiaj de festival", where: "Lângă camping", a: "#ff5cc0",
+    id: "mac", brand: "MAC", get about() { return tr("Machiaj de festival", "Festival make-up"); }, get where() { return tr("Lângă camping", "Next to the campsite"); }, a: "#ff5cc0",
     offers: [
-      { id: "stelute", name: "Sclipici MAC", note: "Pe obraz, se ia cu apă.", price: 25, left: 70, art: "stelute" },
-      { id: "tatuaj", name: "Tatuaj temporar", note: "Ține cam trei zile.", price: 30, left: 45, art: "tatuaj" },
-      { id: "coroana", name: "Coroană luminoasă", note: "Se vede din ultimul rând.", price: 110, left: 10, art: "coroana" },
+      { id: "stelute", get name() { return tr("Sclipici MAC", "MAC glitter"); }, get note() { return tr("Pe obraz, se ia cu apă.", "For your cheeks, washes off with water."); }, price: 25, left: 70, art: "stelute" },
+      { id: "tatuaj", get name() { return tr("Tatuaj temporar", "Temporary tattoo"); }, get note() { return tr("Ține cam trei zile.", "Lasts about three days."); }, price: 30, left: 45, art: "tatuaj" },
+      { id: "coroana", get name() { return tr("Coroană luminoasă", "Light-up crown"); }, get note() { return tr("Se vede din ultimul rând.", "You can see it from the back row."); }, price: 110, left: 10, art: "coroana" },
     ],
   },
 ];

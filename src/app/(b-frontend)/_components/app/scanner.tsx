@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useEffectEvent, useId } from "react";
+import { tr } from "../i18n";
 
 function explain(reason: unknown) {
   const text = String(reason);
-  if (/NotAllowed|Permission/i.test(text)) return "Camera e blocată. Dă-i voie din setările browserului sau scrie codul.";
-  if (/NotFound|DevicesNotFound/i.test(text)) return "Nu am găsit nicio cameră. Scrie codul.";
-  return "Camera nu a pornit. Încearcă din nou sau scrie codul.";
+  if (/NotAllowed|Permission/i.test(text)) return tr("Camera e blocată. Dă-i voie din setările browserului sau scrie codul.", "The camera is blocked. Allow it in your browser settings or type the code.");
+  if (/NotFound|DevicesNotFound/i.test(text)) return tr("Nu am găsit nicio cameră. Scrie codul.", "No camera found. Type the code.");
+  return tr("Camera nu a pornit. Încearcă din nou sau scrie codul.", "The camera didn't start. Try again or type the code.");
 }
 
 export function Scanner({ onRead, onError }: { onRead: (text: string) => void; onError: (message: string) => void }) {

@@ -3,6 +3,7 @@
 // se schimbă doar `readBand`; ecranele rămân la fel.
 
 import type { Team } from "@/lib/types";
+import { tr } from "../i18n";
 
 export type BandPass = {
   code: string;
@@ -40,7 +41,7 @@ export const festivals: Festival[] = [
     ],
   },
   {
-    prefix: "PN", name: "Pădurea Neon", place: "Poiana Mare", days: 4, color: "#57d9a3", ink: "#062419",
+    prefix: "PN", get name() { return tr("Pădurea Neon", "Neon Forest"); }, place: "Poiana Mare", days: 4, color: "#57d9a3", ink: "#062419",
     schedule: [
       { time: "19:45", artist: "Iris Vale", stage: "Scena Stejar" },
       { time: "21:00", artist: "Kolo", stage: "Scena Licurici" },
@@ -52,7 +53,7 @@ export const festivals: Festival[] = [
     ],
   },
   {
-    prefix: "OC", name: "Orașul Cântă", place: "Piața Veche", days: 2, color: "#ffc24b", ink: "#241500",
+    prefix: "OC", get name() { return tr("Orașul Cântă", "City Sings"); }, place: "Piața Veche", days: 2, color: "#ffc24b", ink: "#241500",
     schedule: [
       { time: "18:30", artist: "Trio Asfalt", stage: "Scena Pieței" },
       { time: "20:00", artist: "Lena Dorn", stage: "Curtea Albă" },
@@ -67,26 +68,24 @@ export const festivals: Festival[] = [
 const names = ["Mara", "Andrei", "Ilinca", "Vlad", "Sonia", "Tudor", "Daria", "Matei", "Anca", "Radu"];
 export const labels = ["Neon Fox", "Lucky Panda", "Solar Wolf", "Disco Owl", "Turbo Otter", "Velvet Lynx"];
 const access = ["General", "VIP", "Camping"];
-const gates = ["Poarta A", "Poarta B", "Poarta C"];
+const gates = ["A", "B", "C"];
 
 export const DEMO_CODE = "SW-4821";
 
-export function randomDemoCode() {
-  return `${festivals[0].prefix}-${1000 + Math.floor(Math.random() * 9000)}`;
-}
-
-/** Ce s-a scanat: o brățară (cod simplu sau link cu ?b=) ori linkul unui joc de la stand. */
+/** Ce s-a scanat: o brățară (cod simplu sau link cu ?b=) ori linkul unui joc. Orice altceva e un cod străin. */
 export function parseScan(text: string): { band: string } | { game: string } | null {
   const raw = text.trim();
   try {
     const url = new URL(raw);
-    if (url.origin === location.origin && url.pathname.startsWith("/c/")) return { game: url.pathname };
+    // Jocul se deschide mereu pe site-ul nostru, oricare ar fi adresa din cod.
+    const game = url.pathname.match(/^\/c\/[\w-]+$/);
+    if (game) return { game: game[0] };
     const code = url.searchParams.get("b");
-    if (code) return parseScan(code);
+    return code ? parseScan(code) : null;
   } catch {
     // nu este un link, deci este codul brățării
   }
-  return raw.length >= 4 ? { band: raw.toUpperCase().slice(0, 120) } : null;
+  return /^[a-z0-9-]{4,12}$/i.test(raw) ? { band: raw.toUpperCase() } : null;
 }
 
 export async function readBand(raw: string): Promise<BandPass> {
@@ -100,7 +99,7 @@ export async function readBand(raw: string): Promise<BandPass> {
     name: pick(names, 3),
     playerLabel: `${pick(labels, 13)} ${number}`,
     access: pick(access, 17),
-    gate: pick(gates, 19),
+    get gate() { return `${tr("Poarta", "Gate")} ${pick(gates, 19)}`; },
     team: h % 2 ? "left" : "right",
     day: 1 + (Math.floor(h / 23) % festival.days),
     festival,

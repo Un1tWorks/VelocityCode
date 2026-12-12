@@ -7,6 +7,9 @@ import { ApiError, getCampaign, getCampaigns, getReport, getStats, isDemo } from
 import { add, Led, type Light, type Paint, rgb } from "../app/led";
 import { Logo } from "../logo";
 import { Feedback } from "./feedback";
+import { locale, tr } from "../i18n";
+import { LangSwitch } from "../lang-root";
+import { sv } from "../server-text";
 import "../brand.css";
 import "./analytics.css";
 
@@ -40,8 +43,8 @@ function useShow(id: string) {
   return { show, missing, lost: fails > 1 };
 }
 
-const num = (n: number) => n.toLocaleString("ro-RO");
-const euro = (n: number) => `${n.toLocaleString("ro-RO", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2 })} euro`;
+const num = (n: number) => n.toLocaleString(locale());
+const euro = (n: number) => `${n.toLocaleString(locale(), { minimumFractionDigits: Number.isInteger(n) ? 0 : 2 })} euro`;
 const part = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : null);
 
 export function Analytics({ id }: { id: string }) {
@@ -57,18 +60,19 @@ export function Analytics({ id }: { id: string }) {
         <span className="stats-logo"><Logo /></span>
         {list.length > 1 && (
           <label>
-            <span>Campania</span>
+            <span>{tr("Campania", "Campaign")}</span>
             <select value={id} onChange={(e) => router.push(`/analytics/${e.target.value}`)}>
-              {list.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {list.map((c) => <option key={c.id} value={c.id}>{sv(c.name)}</option>)}
             </select>
           </label>
         )}
+        <LangSwitch />
       </header>
-      {fake && <p className="stats-sim"><strong>Simulare.</strong> Cifrele sunt inventate, ca să arate o zi mare de festival. Nu vin de la un eveniment real.</p>}
+      {fake && <p className="stats-sim"><strong>{tr("Simulare.", "Simulation.")}</strong>{tr(" Cifrele sunt inventate, ca să arate o zi mare de festival. Nu vin de la un eveniment real.", " The numbers are made up to show a big festival day. They don't come from a real event.")}</p>}
       {show ? <Numbers {...show} demo={isDemo(id)} lost={lost} /> : (
         <main className="stats-wait" role="status">
-          <h1>{missing ? "Campania asta nu există" : lost ? "Serverul nu răspunde. Încercăm din nou." : "Se încarcă cifrele"}</h1>
-          {missing && <p>Verifică linkul din pagina organizatorului.</p>}
+          <h1>{missing ? tr("Campania asta nu există", "This campaign doesn't exist") : lost ? tr("Serverul nu răspunde. Încercăm din nou.", "The server isn't responding. Trying again.") : tr("Se încarcă cifrele", "Loading the numbers")}</h1>
+          {missing && <p>{tr("Verifică linkul din pagina organizatorului.", "Check the link on the organizer page.")}</p>}
         </main>
       )}
     </div>
@@ -77,47 +81,47 @@ export function Analytics({ id }: { id: string }) {
 
 function Numbers({ campaign, stats: s, demo, lost }: Show & { demo: boolean; lost: boolean }) {
   const steps = [
-    { label: "Au deschis jocul", n: s.campaignVisits, of: "" },
-    { label: "Au intrat în joc", n: s.uniqueParticipants, of: "din cei care l-au deschis" },
-    { label: "Au terminat întrebările", n: s.completedActivities, of: "din cei care au intrat" },
-    { label: "Au câștigat un premiu", n: s.rewardsUnlocked, of: "din cei care au terminat" },
-    { label: "Și-au ridicat premiul", n: s.verifiedRedemptions, of: "din cei care au câștigat" },
+    { label: tr("Au deschis jocul", "Opened the game"), n: s.campaignVisits, of: "" },
+    { label: tr("Au intrat în joc", "Joined the game"), n: s.uniqueParticipants, of: tr("din cei care l-au deschis", "of those who opened it") },
+    { label: tr("Au terminat întrebările", "Finished the questions"), n: s.completedActivities, of: tr("din cei care au intrat", "of those who joined") },
+    { label: tr("Au câștigat un premiu", "Won a prize"), n: s.rewardsUnlocked, of: tr("din cei care au terminat", "of those who finished") },
+    { label: tr("Și-au ridicat premiul", "Picked up their prize"), n: s.verifiedRedemptions, of: tr("din cei care au câștigat", "of those who won") },
   ];
   const most = Math.max(1, ...steps.map((x) => x.n));
-  const state = { draft: "nepornită", active: "pornită acum", paused: "în pauză", completed: "încheiată" }[campaign.status];
+  const state = { draft: tr("nepornită", "not started"), active: tr("pornită acum", "live now"), paused: tr("în pauză", "paused"), completed: tr("încheiată", "finished") }[campaign.status];
   const facts: [string, string][] = [
-    ["Scorul mediu", `${num(s.averageScore)} puncte`],
-    ["Premii rămase", s.rewardStockRemaining === null ? "Nelimitate" : num(s.rewardStockRemaining)],
-    ["Au câștigat după ce s-a terminat stocul", num(s.rewardsOutOfStock)],
+    [tr("Scorul mediu", "Average score"), tr(`${num(s.averageScore)} puncte`, `${num(s.averageScore)} points`)],
+    [tr("Premii rămase", "Prizes left"), s.rewardStockRemaining === null ? tr("Nelimitate", "Unlimited") : num(s.rewardStockRemaining)],
+    [tr("Au câștigat după ce s-a terminat stocul", "Won after the stock ran out"), num(s.rewardsOutOfStock)],
   ];
 
   return (
     <main>
       <section className="stats-head">
         <div>
-          <h1>{campaign.name}</h1>
-          <p>{campaign.sponsorName}, campanie {state}</p>
+          <h1>{sv(campaign.name)}</h1>
+          <p>{campaign.sponsorName}{tr(", campanie ", ", campaign ")}{state}</p>
         </div>
         {s.costPerVerifiedRedemptionEur !== null && s.activationPriceEur !== null && (
-          <p className="stats-cost"><strong>{euro(s.costPerVerifiedRedemptionEur)}</strong> pentru fiecare premiu ridicat la stand, din {euro(s.activationPriceEur)} plătiți</p>
+          <p className="stats-cost"><strong>{euro(s.costPerVerifiedRedemptionEur)}</strong>{tr(" pentru fiecare premiu ridicat la stand, din ", " for each prize picked up at the booth, out of ")}{euro(s.activationPriceEur)}{tr(" plătiți", " paid")}</p>
         )}
       </section>
 
       <section aria-labelledby="drum">
-        <h2 id="drum">De la telefon la stand</h2>
+        <h2 id="drum">{tr("De la telefon la stand", "From the phone to the booth")}</h2>
         <ol className="funnel">
           {steps.map((x, i) => <Step key={x.label} {...x} at={i} size={x.n / most} share={i ? part(x.n, steps[i - 1].n) : null} sim={s.isSimulation} />)}
         </ol>
-        <p className="stats-proof">Un premiu ridicat arată că omul a ajuns la stand. Nu arată că a cumpărat ceva.</p>
+        <p className="stats-proof">{tr("Un premiu ridicat arată că omul a ajuns la stand. Nu arată că a cumpărat ceva.", "A prize that was picked up shows the person reached the booth. It doesn't show they bought anything.")}</p>
         <p role="status" className="stats-live">
-          {lost ? "Fără semnal. Vezi ultimele cifre primite." : campaign.status === "active" ? "Cifrele se actualizează singure." : ""}
-          {demo && !s.isSimulation && " Demo: brandul e un exemplu, nu partener, iar o parte dintre jucători sunt simulați."}
+          {lost ? tr("Fără semnal. Vezi ultimele cifre primite.", "No signal. These are the last numbers received.") : campaign.status === "active" ? tr("Cifrele se actualizează singure.", "The numbers update on their own.") : ""}
+          {demo && !s.isSimulation && tr(" Demo: brandul e un exemplu, nu partener, iar o parte dintre jucători sunt simulați.", " Demo: the brand is an example, not a partner, and some of the players are simulated.")}
         </p>
       </section>
 
       <dl className="stats-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <Report id={campaign.id} />
-      <Feedback id={campaign.id} name={campaign.name} stats={s} over={campaign.status === "completed"} />
+      <Feedback id={campaign.id} name={sv(campaign.name)} stats={s} over={campaign.status === "completed"} />
     </main>
   );
 }
@@ -151,35 +155,35 @@ function Report({ id }: { id: string }) {
     setCopied("");
     try {
       const report = await getReport(id);
-      setDone({ report, at: new Date().toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" }) });
+      setDone({ report: { ...report, summary: sv(report.summary), highlights: report.highlights.map(sv), recommendations: report.recommendations.map(sv) }, at: new Date().toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" }) });
       setState("no");
       requestAnimationFrame(() => title.current?.focus());
     } catch { setState("failed"); }
   }
   async function copy({ summary, highlights, recommendations }: SponsorReport) {
-    const text = [summary, "", "Ce a mers", ...highlights.map((x) => `- ${x}`), "", "Ce facem data viitoare", ...recommendations.map((x) => `- ${x}`)].join("\n");
-    try { await navigator.clipboard.writeText(text); setCopied("Raport copiat."); } catch { setCopied("Nu am putut copia raportul."); }
+    const text = [summary, "", tr("Ce a mers", "What worked"), ...highlights.map((x) => `- ${x}`), "", tr("Ce facem data viitoare", "What to do next time"), ...recommendations.map((x) => `- ${x}`)].join("\n");
+    try { await navigator.clipboard.writeText(text); setCopied(tr("Raport copiat.", "Report copied.")); } catch { setCopied(tr("Nu am putut copia raportul.", "Couldn't copy the report.")); }
   }
 
   const busy = state === "busy";
   return (
     <section className="report" aria-labelledby="raport" aria-busy={busy}>
       <div className="report-ask">
-        <h2 id="raport" ref={title} tabIndex={-1}>Raport pentru sponsor</h2>
-        <p>AI-ul îl scrie doar din cifrele de mai sus.</p>
-        <button type="button" disabled={busy} onClick={write}>{busy ? "Scriu raportul…" : done ? "Scrie-l din nou" : "Scrie raportul"}</button>
-        <p role="status">{busy ? "Durează până la 15 secunde." : state === "failed" ? "Nu am primit raportul. Încearcă din nou." : copied}</p>
+        <h2 id="raport" ref={title} tabIndex={-1}>{tr("Raport pentru sponsor", "Report for the sponsor")}</h2>
+        <p>{tr("AI-ul îl scrie doar din cifrele de mai sus.", "The AI writes it only from the numbers above.")}</p>
+        <button type="button" disabled={busy} onClick={write}>{busy ? tr("Scriu raportul…", "Writing the report…") : done ? tr("Scrie-l din nou", "Write it again") : tr("Scrie raportul", "Write the report")}</button>
+        <p role="status">{busy ? tr("Durează până la 15 secunde.", "Takes up to 15 seconds.") : state === "failed" ? tr("Nu am primit raportul. Încearcă din nou.", "The report didn't arrive. Try again.") : copied}</p>
       </div>
       {done && (
         <article data-old={busy || undefined}>
           <p className="report-lead">{done.report.summary}</p>
-          <h3>Ce a mers</h3>
+          <h3>{tr("Ce a mers", "What worked")}</h3>
           <ul>{done.report.highlights.map((x) => <li key={x}>{x}</li>)}</ul>
-          <h3>Ce facem data viitoare</h3>
+          <h3>{tr("Ce facem data viitoare", "What to do next time")}</h3>
           <ul>{done.report.recommendations.map((x) => <li key={x}>{x}</li>)}</ul>
           <footer>
-            <span>{done.report.source === "ai" ? `Scris de AI la ${done.at}.` : `Făcut din șablon la ${done.at}, fără AI.`} Cifrele sunt cele de la ora aceea.</span>
-            <button type="button" onClick={() => copy(done.report)}>Copiază raportul</button>
+            <span>{done.report.source === "ai" ? tr(`Scris de AI la ${done.at}.`, `Written by AI at ${done.at}.`) : tr(`Făcut din șablon la ${done.at}, fără AI.`, `Made from a template at ${done.at}, without AI.`)}{tr(" Cifrele sunt cele de la ora aceea.", " The numbers are from that time.")}</span>
+            <button type="button" onClick={() => copy(done.report)}>{tr("Copiază raportul", "Copy the report")}</button>
           </footer>
         </article>
       )}

@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { Team } from "@/lib/types";
 import { demoSeconds, type GameResult } from "../api";
+import { tr } from "../i18n";
 
 /** Adâncimile sunt în metri. `total` deblochează globurile, `seen` ține minte cerințele deja jucate. */
 export type DropSave = { best: number; endless: number; total: number; rating: number; seen: number[]; ball: string; mute: boolean };
@@ -39,7 +40,7 @@ function read(): Fan {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Fan>;
       fan = { ...empty, ...saved };
       // Cine a jucat înainte să existe portofelul își păstrează punctele.
-      if (!saved.log) fan.log = Object.entries(fan.results).map(([id, r]) => ({ key: `joc-${id}`, text: "Joc cu un artist", points: r.score, minute: 20 * 60 + 57 }));
+      if (!saved.log) fan.log = Object.entries(fan.results).map(([id, r]) => ({ key: `joc-${id}`, text: tr("Joc cu un artist", "Game with an artist"), points: r.score, minute: 20 * 60 + 57 }));
     } catch {
       fan = empty;
     }

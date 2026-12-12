@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Logo } from "../logo";
 import { site } from "./content";
+import { tr } from "../i18n";
+import { LangSwitch } from "../lang-root";
 
 export function TopBar({ onLogo }: { onLogo: () => void }) {
   return (
     <header className="topbar">
       <a className="toplink" href={site.topLeft.href}>{site.topLeft.label}</a>
-      <button type="button" className="logo" aria-label={`${site.name}, pornește din nou lumina`} onClick={onLogo}><Logo /></button>
-      <a className="toplink toplink-end" href={site.topRight.href}>{site.topRight.label}</a>
+      <button type="button" className="logo" aria-label={tr(`${site.name}, pornește din nou lumina`, `${site.name}, turn the light on again`)} onClick={onLogo}><Logo /></button>
+      <div className="toplink-end"><LangSwitch /><a className="toplink" href={site.topRight.href}>{site.topRight.label}</a></div>
     </header>
   );
 }
@@ -62,7 +64,7 @@ export function SiteNav({ hidden, go }: NavProps) {
           ref={trigger}
           type="button"
           className="dock-menu"
-          aria-label="Deschide meniul"
+          aria-label={tr("Deschide meniul", "Open the menu")}
           aria-expanded={open}
           aria-controls="meniu"
           onClick={() => setOpen(true)}
@@ -78,10 +80,10 @@ export function SiteNav({ hidden, go }: NavProps) {
         data-open={open}
         role="dialog"
         aria-modal="true"
-        aria-label="Meniu"
+        aria-label={tr("Meniu", "Menu")}
         inert={!open}
       >
-        <nav aria-label="Principal">
+        <nav aria-label={tr("Principal", "Main")}>
           <ul>
             {site.nav.map((l, i) => (
               <li key={l.label} style={{ "--i": i } as React.CSSProperties}>
@@ -95,7 +97,7 @@ export function SiteNav({ hidden, go }: NavProps) {
             <a key={l.label} href={l.href} onClick={close}>{l.label}</a>
           ))}
         </div>
-        <button type="button" className="menu-close" aria-label="Închide meniul" onClick={close}>
+        <button type="button" className="menu-close" aria-label={tr("Închide meniul", "Close the menu")} onClick={close}>
           <i />
         </button>
       </div>

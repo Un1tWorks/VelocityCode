@@ -3,17 +3,24 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { roles, site } from "./content";
 import { Hero } from "./hero";
-import { Intro } from "./intro";
+import { comesBack, Intro } from "./intro";
 import { RoleScene } from "./role-scenes";
 import { SiteNav } from "./site-nav";
 import "../brand.css";
 import "./site.css";
 
+let seen = false; // intro-ul nu se reia când se schimbă limba
+const markSeen = () => { seen = true; };
+let drawn = false; // serverul și prima afișare folosesc scriptul din <Intro>; redesenarea pentru altă limbă nu poate
+const markDrawn = () => { drawn = true; };
+
 export function Landing() {
   const [view, setView] = useState<"hero" | "roles">("hero");
   const runway = useRef<HTMLDivElement>(null);
-  const [intro, setIntro] = useState({ run: 0, on: true });
+  const [intro, setIntro] = useState(() => ({ run: 0, on: !seen && !(drawn && comesBack()) }));
+  const [fresh] = useState(() => !drawn);
   const inRoles = view === "roles";
+  useEffect(markDrawn, []);
 
   // Primul gest de scroll declanșează tranziția; revenirea sus o inversează.
   useEffect(() => {
@@ -29,12 +36,12 @@ export function Landing() {
     scrollTo({ top: to === "roles" ? end : 0, behavior: "instant" });
   }, []);
 
-  const endIntro = useCallback(() => setIntro((v) => ({ ...v, on: false })), []);
+  const endIntro = useCallback(() => { markSeen(); setIntro((v) => ({ ...v, on: false })); }, []);
   const replay = () => setIntro((v) => ({ run: v.run + 1, on: true }));
 
   return (
     <div className="site">
-      {intro.on && <Intro key={intro.run} first={intro.run === 0} onDone={endIntro} />}
+      {intro.on && <Intro key={intro.run} first={fresh && intro.run === 0} onDone={endIntro} />}
       <SiteNav hidden={inRoles} go={go} />
       <main id="continut">
         <div className="runway" ref={runway}>

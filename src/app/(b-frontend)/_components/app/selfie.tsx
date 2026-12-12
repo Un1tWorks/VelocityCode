@@ -5,6 +5,7 @@ import { type Artist, artists } from "../api";
 import { markDone } from "./fan-store";
 import { duo, Led, renderLed } from "./led";
 import { Icon, inLight, Photo } from "./visuals";
+import { tr } from "../i18n";
 
 const W = 1080, H = 1350, WALL = 216;
 
@@ -59,7 +60,7 @@ export function Selfie({ artist: first }: { artist: Artist }) {
 
   async function make(picked: File, who: Artist) {
     const mine = ++turn.current;
-    setNote("Pregătesc afișul…");
+    setNote(tr("Pregătesc afișul…", "Making the poster…"));
     try {
       const blob = await compose(picked, who);
       if (mine !== turn.current) return; // între timp ai ales alt artist
@@ -67,7 +68,7 @@ export function Selfie({ artist: first }: { artist: Artist }) {
       setNote("");
       markDone("selfie");
     } catch {
-      if (mine === turn.current) setNote("Nu am putut deschide poza. Încearcă una nouă.");
+      if (mine === turn.current) setNote(tr("Nu am putut deschide poza. Încearcă una nouă.", "Couldn't open the photo. Try a new one."));
     }
   }
 
@@ -87,15 +88,15 @@ export function Selfie({ artist: first }: { artist: Artist }) {
   async function share() {
     if (!shot) return;
     if (navigator.canShare?.({ files: [shot.file] })) {
-      await navigator.share({ files: [shot.file] }).catch((e: Error) => { if (e.name !== "AbortError") setNote("Nu am putut trimite poza."); });
+      await navigator.share({ files: [shot.file] }).catch((e: Error) => { if (e.name !== "AbortError") setNote(tr("Nu am putut trimite poza.", "Couldn't send the photo.")); });
     } else Object.assign(document.createElement("a"), { href: shot.url, download: shot.file.name }).click();
   }
 
   return (
     <div className="selfie" style={inLight(artist)}>
-      <h1 className="sr-only">Selfie de festival</h1>
+      <h1 className="sr-only">{tr("Selfie de festival", "Festival selfie")}</h1>
       <div className="selfie-frame">
-        <a href="#" className="round" aria-label="Înapoi acasă"><Icon name="back" /></a>
+        <a href="#" className="round" aria-label={tr("Înapoi acasă", "Back home")}><Icon name="back" /></a>
         <div className="selfie-live" hidden={!!shot}>
           <div className="selfie-shot"><Photo id="telefon" eager /></div>
           <div className="selfie-wall"><Led paint={duo(artist.a, artist.b)} cols={72} live /></div>
@@ -104,17 +105,17 @@ export function Selfie({ artist: first }: { artist: Artist }) {
         </div>
         {/* Imaginea e făcută pe telefon, nu are ce optimiza next/image. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {shot && <img src={shot.url} alt={`Selfie-ul tău pe afișul ${artist.name}`} />}
+        {shot && <img src={shot.url} alt={tr(`Selfie-ul tău pe afișul ${artist.name}`, `Your selfie on the ${artist.name} poster`)} />}
       </div>
-      <div className="selfie-who" role="group" aria-label="Pe afișul cui apari">
+      <div className="selfie-who" role="group" aria-label={tr("Pe afișul cui apari", "Whose poster you're on")}>
         {artists.map((x) => <button key={x.id} type="button" style={inLight(x)} aria-pressed={x.id === artist.id} aria-label={x.name} onClick={() => pick(x)}><Photo id={x.id} sizes="4rem" /></button>)}
       </div>
       <div className="selfie-do">
-        <label><Icon name="gallery" />Galerie<input type="file" accept="image/*" onChange={take} /></label>
-        <label><svg className="shutter" viewBox="-40 -40 80 80" aria-hidden="true"><circle r="36" /><circle r="30" /></svg>{shot ? "Altă poză" : "Fă o poză"}<input type="file" accept="image/*" capture="user" onChange={take} /></label>
-        <button type="button" disabled={!shot} onClick={share}><Icon name="send" />Trimite</button>
+        <label><Icon name="gallery" />{tr("Galerie", "Gallery")}<input type="file" accept="image/*" onChange={take} /></label>
+        <label><svg className="shutter" viewBox="-40 -40 80 80" aria-hidden="true"><circle r="36" /><circle r="30" /></svg>{shot ? tr("Altă poză", "Another photo") : tr("Fă o poză", "Take a photo")}<input type="file" accept="image/*" capture="user" onChange={take} /></label>
+        <button type="button" disabled={!shot} onClick={share}><Icon name="send" />{tr("Trimite", "Send")}</button>
       </div>
-      <p className="selfie-note" role="status">{note || "Alege artistul de pe afiș. Poza rămâne pe telefonul tău."}</p>
+      <p className="selfie-note" role="status">{note || tr("Alege artistul de pe afiș. Poza rămâne pe telefonul tău.", "Choose the artist on the poster. The photo stays on your phone.")}</p>
     </div>
   );
 }

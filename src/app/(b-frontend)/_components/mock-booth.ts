@@ -1,21 +1,22 @@
 import type { RedemptionResult } from "@/lib/types";
 import { readReward } from "./mock-campaign";
 import { readCode } from "./mock-stands";
+import { tr } from "./i18n";
 
 // DATE DEMO: ține locul lui POST /api/rewards/redeem. Codurile folosite se țin minte doar pe dispozitivul standului,
 // deci două standuri nu știu unul de altul. Pe server, funcția SQL `redeem_reward` o face o singură dată pentru toți.
 
 /** Pentru probă fără alt telefon, câte unul de fiecare rezultat. */
 export const demoCodes = [
-  { code: "DEMO-PROBA-BUN", label: "Cod bun" },
-  { code: "DEMO-PROBA-18", label: "Premiu 18+" },
-  { code: "DEMO-PROBA-EXPIRAT", label: "Expirat" },
-  { code: "SW-4821", label: "Altceva" },
+  { code: "DEMO-PROBA-BUN", get label() { return tr("Cod bun", "Valid code"); } },
+  { code: "DEMO-PROBA-18", get label() { return tr("Premiu 18+", "18+ prize"); } },
+  { code: "DEMO-PROBA-EXPIRAT", get label() { return tr("Expirat", "Expired"); } },
+  { code: "SW-4821", get label() { return tr("Altceva", "Something else"); } },
 ];
 const samples: Record<string, { title: string; adult?: boolean; late?: boolean }> = {
-  "DEMO-PROBA-BUN": { title: "O doză Coca-Cola" },
-  "DEMO-PROBA-18": { title: "Un Red Bull", adult: true },
-  "DEMO-PROBA-EXPIRAT": { title: "Șapcă adidas", late: true },
+  "DEMO-PROBA-BUN": { get title() { return tr("O doză Coca-Cola", "A can of Coca-Cola"); } },
+  "DEMO-PROBA-18": { get title() { return tr("Un Red Bull", "A Red Bull"); }, adult: true },
+  "DEMO-PROBA-EXPIRAT": { get title() { return tr("Șapcă adidas", "adidas cap"); }, late: true },
 };
 
 export const USED = "bopit.demo.redeemed";

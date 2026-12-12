@@ -10,6 +10,7 @@ import { type DropSave, type Fan, updateDrop } from "./fan-store";
 import { bigNumber, Led } from "./led";
 import { DROP_RUNS, dropPoints, earn, points } from "./points";
 import { Icon } from "./visuals";
+import { locale, tr } from "../i18n";
 import "./drop.css";
 
 type Mode = "clasic" | "nesfarsit" | "duel";
@@ -18,24 +19,24 @@ type Turn = { prompt: DropPrompt; mine: DropVerdict; seconds: number; rival?: Dr
 type Run = { mode: Mode; prompts: DropPrompt[]; rival?: DropRival; grades?: number[] };
 
 const modes: Record<Mode, { name: string; text: string }> = {
-  clasic: { name: "Clasic", text: "Șapte cerințe. Petrecerea e la 7.000 m." },
-  nesfarsit: { name: "Nesfârșit", text: "Trei baterii. Pierzi una când nu ai răspuns." },
-  duel: { name: "1 la 1", text: "Aceleași șapte cerințe, doi jucători, câte 15 secunde." },
+  clasic: { get name() { return tr("Clasic", "Classic"); }, get text() { return tr("Șapte cerințe. Petrecerea e la 7.000 m.", "Seven prompts. The party is at 7,000 m."); } },
+  nesfarsit: { get name() { return tr("Nesfârșit", "Endless"); }, get text() { return tr("Trei baterii. Pierzi una când nu ai răspuns.", "Three batteries. You lose one whenever you have no answer."); } },
+  duel: { get name() { return tr("1 la 1", "1 on 1"); }, get text() { return tr("Aceleași șapte cerințe, doi jucători, câte 15 secunde.", "The same seven prompts, two players, 15 seconds each."); } },
 };
 const balls: { id: Ball; name: string; from: number }[] = [
-  { id: "disco", name: "Glob", from: 0 }, { id: "vinil", name: "Vinil", from: 5000 }, { id: "boxa", name: "Boxă", from: 15000 }, { id: "meduza", name: "Meduză", from: 30000 },
+  { id: "disco", get name() { return tr("Glob", "Disco ball"); }, from: 0 }, { id: "vinil", get name() { return tr("Vinil", "Vinyl"); }, from: 5000 }, { id: "boxa", get name() { return tr("Boxă", "Speaker"); }, from: 15000 }, { id: "meduza", get name() { return tr("Meduză", "Jellyfish"); }, from: 30000 },
 ];
 const none: DropVerdict = { answer: "", grade: 0 };
 const depthOf = (list: (DropVerdict | undefined)[]) => list.reduce((s, v) => s + dropGrades[v?.grade ?? 0].points * 10, 0);
 const buzz = (ms: number | number[]) => navigator.vibrate?.(ms);
-export const metres = (m: number) => `${Math.round(m).toLocaleString("ro-RO")} m`;
+export const metres = (m: number) => `${Math.round(m).toLocaleString(locale())} m`;
 
 // Provocarea încape în link: șapte cerințe și șapte trepte. Merge între doi prieteni fără server.
 const encode = (turns: Turn[]) => turns.map((t) => t.prompt.id.toString(36)).join("") + turns.map((t) => t.mine.grade).join("");
 function decode(code?: string): Run | null {
   if (!code || !/^[0-9a-z]{7}[0-6]{7}$/.test(code)) return null;
   const prompts = [...code.slice(0, 7)].map((c) => dropPrompt(parseInt(c, 36))).filter((p) => p !== undefined);
-  return prompts.length === 7 ? { mode: "duel", prompts, rival: { name: "Prietenul tău", rating: 0 }, grades: [...code.slice(7)].map(Number) } : null;
+  return prompts.length === 7 ? { mode: "duel", prompts, rival: { name: tr("Prietenul tău", "Your friend"), rating: 0 }, grades: [...code.slice(7)].map(Number) } : null;
 }
 
 /** 1 câștigi, -1 pierzi. La metri egali câștigă cine a răspuns mai repede. */
@@ -106,26 +107,26 @@ function Menu({ save, challenge, onWake, onStart }: { save: DropSave; challenge:
   return (
     <main className="fan drop drop-menu">
       <Abyss dive={dive} at={0.42} />
-      <header className="drop-top"><a href="#jocuri">Înapoi</a></header>
+      <header className="drop-top"><a href="#jocuri">{tr("Înapoi", "Back")}</a></header>
       <div className="drop-title">
         <h1>Drop</h1>
         <p>
           {challenge
-            ? `Un prieten a coborât la ${metres(depthOf(challenge.grades!.map((grade) => ({ answer: "", grade }))))}. Primești aceleași cerințe.`
-            : "Globul a căzut de pe scenă. Cu cât răspunsul tău e mai rar, cu atât cade mai adânc."}
+            ? tr(`Un prieten a coborât la ${metres(depthOf(challenge.grades!.map((grade) => ({ answer: "", grade }))))}. Primești aceleași cerințe.`, `A friend went down to ${metres(depthOf(challenge.grades!.map((grade) => ({ answer: "", grade }))))}. You get the same prompts.`)
+            : tr("Globul a căzut de pe scenă. Cu cât răspunsul tău e mai rar, cu atât cade mai adânc.", "The disco ball fell off the stage. The rarer your answer, the deeper it drops.")}
         </p>
       </div>
       <div className="drop-foot">
         {!challenge && (
           <>
-            <div className="drop-modes" role="group" aria-label="Mod de joc">
+            <div className="drop-modes" role="group" aria-label={tr("Mod de joc", "Game mode")}>
               {(Object.keys(modes) as Mode[]).map((m) => <button key={m} type="button" aria-pressed={m === mode} disabled={wait} onClick={() => setMode(m)}>{modes[m].name}</button>)}
             </div>
-            <p>{modes[mode].text} {mode === "duel" ? `Punctajul tău: ${save.rating}.` : best > 0 && `Recordul tău: ${metres(best)}.`}</p>
+            <p>{modes[mode].text} {mode === "duel" ? tr(`Punctajul tău: ${save.rating}.`, `Your rating: ${save.rating}.`) : best > 0 && tr(`Recordul tău: ${metres(best)}.`, `Your record: ${metres(best)}.`)}</p>
           </>
         )}
-        <button type="button" className="btn" disabled={wait} onClick={go}>{wait ? "Căutăm un adversar…" : challenge ? "Accept provocarea" : "Dă-i drumul"}</button>
-        <div className="drop-balls" role="group" aria-label="Ce cade">
+        <button type="button" className="btn" disabled={wait} onClick={go}>{wait ? tr("Căutăm un adversar…", "Looking for a rival…") : challenge ? tr("Accept provocarea", "Accept the challenge") : tr("Dă-i drumul", "Let's go")}</button>
+        <div className="drop-balls" role="group" aria-label={tr("Ce cade", "What drops")}>
           {balls.map((b) => {
             const locked = save.total < b.from;
             return (
@@ -185,7 +186,7 @@ function Play({ run, save, sound, onEnd }: { run: Run; save: DropSave; sound: Re
     if (now !== round.current) return;
     if (said) return settle(said);
     if (now.late) return settle(none);
-    setNote(`„${text.trim()}” nu trece. Mai încearcă.`);
+    setNote(tr(`„${text.trim()}” nu trece. Mai încearcă.`, `“${text.trim()}” doesn't count. Try again.`));
     sound.current?.refuse();
     buzz([20, 40, 20]);
     input.current?.select();
@@ -215,11 +216,11 @@ function Play({ run, save, sound, onEnd }: { run: Run; save: DropSave; sound: Re
     <main className="fan drop">
       <Abyss dive={dive} at={0.64} ruler />
       <header className="drop-bar">
-        <a href="#jocuri">Ieși</a>
+        <a href="#jocuri">{tr("Ieși", "Exit")}</a>
         {run.mode === "nesfarsit"
-          ? <span className="drop-lives" role="img" aria-label={`Baterii: ${lives} din 3`}>{[1, 2, 3].map((n) => <i key={n} data-on={n <= lives || undefined} />)}</span>
-          : <span className="drop-steps" role="img" aria-label={`Cerința ${step + 1} din ${run.prompts.length}`}>{run.prompts.map((p, i) => <i key={p.id} data-now={i === step || undefined} style={turns[i] && { background: gradeColors[turns[i].mine.grade] }} />)}</span>}
-        <button type="button" aria-label={save.mute ? "Pornește sunetul" : "Oprește sunetul"} onClick={() => { sound.current?.mute(!save.mute); updateDrop((d) => ({ mute: !d.mute })); }}><Icon name={save.mute ? "mute" : "sound"} /></button>
+          ? <span className="drop-lives" role="img" aria-label={tr(`Baterii: ${lives} din 3`, `Batteries: ${lives} of 3`)}>{[1, 2, 3].map((n) => <i key={n} data-on={n <= lives || undefined} />)}</span>
+          : <span className="drop-steps" role="img" aria-label={tr(`Cerința ${step + 1} din ${run.prompts.length}`, `Prompt ${step + 1} of ${run.prompts.length}`)}>{run.prompts.map((p, i) => <i key={p.id} data-now={i === step || undefined} style={turns[i] && { background: gradeColors[turns[i].mine.grade] }} />)}</span>}
+        <button type="button" aria-label={save.mute ? tr("Pornește sunetul", "Turn sound on") : tr("Oprește sunetul", "Turn sound off")} onClick={() => { sound.current?.mute(!save.mute); updateDrop((d) => ({ mute: !d.mute })); }}><Icon name={save.mute ? "mute" : "sound"} /></button>
       </header>
 
       {asking ? (
@@ -227,28 +228,28 @@ function Play({ run, save, sound, onEnd }: { run: Run; save: DropSave; sound: Re
           <div className="play-time" aria-hidden="true"><i style={{ animationDuration: `${limit}s` }} /></div>
           <h1 id="cerinta">{prompt.text}</h1>
           <form onSubmit={(e) => { e.preventDefault(); void answer(input.current?.value ?? ""); }}>
-            <input ref={input} autoFocus aria-labelledby="cerinta" placeholder="Un singur răspuns" maxLength={40} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="send" onChange={() => note && setNote("")} />
+            <input ref={input} autoFocus aria-labelledby="cerinta" placeholder={tr("Un singur răspuns", "Just one answer")} maxLength={40} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="send" onChange={() => note && setNote("")} />
             <button type="submit" className="btn">Drop</button>
           </form>
           <div className="drop-under">
-            <p role="status" data-bad={!!note || undefined}>{note || "Caută un răspuns rar, dar corect."}</p>
-            <button type="button" className="drop-any" onClick={surprise}>Răspuns la întâmplare</button>
-            <button type="button" className="text-btn" onClick={() => settle(none)}>Pas</button>
+            <p role="status" data-bad={!!note || undefined}>{note || tr("Caută un răspuns rar, dar corect.", "Look for an answer that's rare but right.")}</p>
+            <button type="button" className="drop-any" onClick={surprise}>{tr("Răspuns la întâmplare", "Random answer")}</button>
+            <button type="button" className="text-btn" onClick={() => settle(none)}>{tr("Pas", "Skip")}</button>
           </div>
         </section>
       ) : last && (
         <>
           <section className="drop-said" key={`r${step}`} style={{ "--g": gradeColors[last.mine.grade] } as React.CSSProperties} role="status">
             <h1>{dropGrades[last.mine.grade].name}</h1>
-            <div className="drop-rare" role="img" aria-label={`Treapta ${last.mine.grade} din 6`}>{[1, 2, 3, 4, 5, 6].map((n) => <i key={n} data-on={n <= last.mine.grade || undefined} />)}</div>
-            {last.mine.grade > 0 && <p className="drop-word">„{last.mine.answer}”, cade {metres(dropGrades[last.mine.grade].points * 10)}</p>}
-            <p>{dropGrades[last.mine.grade].line}{run.mode === "nesfarsit" && last.mine.grade === 6 && " Primești o baterie."}</p>
+            <div className="drop-rare" role="img" aria-label={tr(`Treapta ${last.mine.grade} din 6`, `Level ${last.mine.grade} of 6`)}>{[1, 2, 3, 4, 5, 6].map((n) => <i key={n} data-on={n <= last.mine.grade || undefined} />)}</div>
+            {last.mine.grade > 0 && <p className="drop-word">{tr("„", "“")}{last.mine.answer}{tr("”, cade ", "” drops ")}{metres(dropGrades[last.mine.grade].points * 10)}</p>}
+            <p>{dropGrades[last.mine.grade].line}{run.mode === "nesfarsit" && last.mine.grade === 6 && tr(" Primești o baterie.", " You get a battery.")}</p>
           </section>
           <div className="drop-foot">
             {run.rival && last.rival && (
-              <p className="drop-versus"><b>{run.rival.name}</b> {last.rival.grade ? <>{last.rival.answer && `a spus „${last.rival.answer}” și `}a căzut {metres(dropGrades[last.rival.grade].points * 10)}.</> : "nu a avut răspuns."} E la {metres(depthOf(turns.map((t) => t.rival)))}.</p>
+              <p className="drop-versus"><b>{run.rival.name}</b> {last.rival.grade ? <>{last.rival.answer && tr(`a spus „${last.rival.answer}” și `, `said “${last.rival.answer}” and `)}{tr("a căzut ", "dropped ")}{metres(dropGrades[last.rival.grade].points * 10)}.</> : tr("nu a avut răspuns.", "had no answer.")}{tr(" E la ", " Now at ")}{metres(depthOf(turns.map((t) => t.rival)))}.</p>
             )}
-            <button type="button" className="btn" disabled={finished && !landed} onClick={() => { setNote(""); if (finished) onEnd(turns); else setAsking(true); }}>{finished ? "Vezi rezultatul" : "Următoarea"}</button>
+            <button type="button" className="btn" disabled={finished && !landed} onClick={() => { setNote(""); if (finished) onEnd(turns); else setAsking(true); }}>{finished ? tr("Vezi rezultatul", "See the result") : tr("Următoarea", "Next")}</button>
           </div>
         </>
       )}
@@ -267,7 +268,7 @@ function Result({ run, turns, gain, paid, pass, save, onAgain }: { run: Run; tur
   useEffect(() => { scrollTo(0, 0); }, []);
 
   async function share() {
-    const text = `Am coborât la ${metres(mine)} în Drop. Treci de mine?`;
+    const text = tr(`Am coborât la ${metres(mine)} în Drop. Treci de mine?`, `I dropped to ${metres(mine)} in Drop. Can you beat me?`);
     try {
       if (navigator.share) return await navigator.share({ text, url: link });
       await navigator.clipboard.writeText(`${text} ${link}`);
@@ -276,53 +277,53 @@ function Result({ run, turns, gain, paid, pass, save, onAgain }: { run: Run; tur
   }
 
   const title = run.rival
-    ? outcome > 0 ? "Ai câștigat" : outcome < 0 ? `A câștigat ${run.grades ? "prietenul tău" : run.rival.name}` : "Egalitate"
-    : mine >= BOTTOM && run.mode === "clasic" ? "Ai ajuns la petrecere" : mine >= 5000 ? "Auzi petrecerea" : mine >= 2500 ? "Mai jos de semnal" : mine > 0 ? "Abia te-ai udat" : "Globul e tot pe scenă";
+    ? outcome > 0 ? tr("Ai câștigat", "You won") : outcome < 0 ? tr(`A câștigat ${run.grades ? "prietenul tău" : run.rival.name}`, `${run.grades ? "Your friend" : run.rival.name} won`) : tr("Egalitate", "It's a tie")
+    : mine >= BOTTOM && run.mode === "clasic" ? tr("Ai ajuns la petrecere", "You made it to the party") : mine >= 5000 ? tr("Auzi petrecerea", "You can hear the party") : mine >= 2500 ? tr("Mai jos de semnal", "Deeper than the signal") : mine > 0 ? tr("Abia te-ai udat", "You barely got wet") : tr("Globul e tot pe scenă", "The ball is still on stage");
 
   return (
     <main className="fan drop-done">
-      <header className="drop-bar"><a href="#jocuri">Înapoi la jocuri</a></header>
+      <header className="drop-bar"><a href="#jocuri">{tr("Înapoi la jocuri", "Back to games")}</a></header>
       <div className="drop-total" role="img" aria-label={metres(mine)}><Led paint={bigNumber(String(mine), mine > 9999 ? 1 : 2)} live /></div>
       <section className="pad">
         <h1>{title}</h1>
         <p>
-          {metres(mine)} în adâncime{run.rival && `, față de ${metres(theirs)}`}.{" "}
-          {gain !== 0 && `Punctajul tău e acum ${save.rating} (${gain > 0 ? "+" : "−"}${Math.abs(gain)}). `}
-          {record && !run.rival && "E recordul tău. "}
-          {unlocked && `Ai deblocat: ${unlocked.name.toLowerCase()}.`}
+          {metres(mine)}{tr(" în adâncime", " deep")}{run.rival && tr(`, față de ${metres(theirs)}`, `, against ${metres(theirs)}`)}.{" "}
+          {gain !== 0 && tr(`Punctajul tău e acum ${save.rating} (${gain > 0 ? "+" : "−"}${Math.abs(gain)}). `, `Your rating is now ${save.rating} (${gain > 0 ? "+" : "−"}${Math.abs(gain)}). `)}
+          {record && !run.rival && tr("E recordul tău. ", "That's your record. ")}
+          {unlocked && tr(`Ai deblocat: ${unlocked.name.toLowerCase()}.`, `Unlocked: ${unlocked.name.toLowerCase()}.`)}
         </p>
         {paid > 0
-          ? <a className="drop-paid" href="#standuri"><b>+{points(paid)}</b><u>Vezi ce iei cu ele</u></a>
-          : <p className="dim drop-unpaid">{mine ? `Punctele se dau pentru primele ${DROP_RUNS} căderi din seară.` : "Fără metri, fără puncte."}</p>}
-        <button type="button" className="btn" onClick={onAgain}>Încă o cădere</button>
+          ? <a className="drop-paid" href="#standuri"><b>+{points(paid)}</b><u>{tr("Vezi ce iei cu ele", "See what you can get")}</u></a>
+          : <p className="dim drop-unpaid">{mine ? tr(`Punctele se dau pentru primele ${DROP_RUNS} căderi din seară.`, `Only the first ${DROP_RUNS} drops of the night earn points.`) : tr("Fără metri, fără puncte.", "No metres, no points.")}</p>}
+        <button type="button" className="btn" onClick={onAgain}>{tr("Încă o cădere", "Drop again")}</button>
       </section>
 
       {run.mode !== "nesfarsit" && (
         <section className="pad drop-dare">
           <div>
-            <h2>Provoacă un prieten</h2>
-            <p>Scanează codul și primește exact cerințele tale.</p>
-            <button type="button" className="text-btn" onClick={share}>{copied ? "Link copiat" : "Trimite linkul"}</button>
+            <h2>{tr("Provoacă un prieten", "Challenge a friend")}</h2>
+            <p>{tr("Scanează codul și primește exact cerințele tale.", "They scan the code and get exactly your prompts.")}</p>
+            <button type="button" className="text-btn" onClick={share}>{copied ? tr("Link copiat", "Link copied") : tr("Trimite linkul", "Send the link")}</button>
           </div>
-          <QRCodeSVG value={link} level="M" marginSize={2} title="Link către provocare" />
+          <QRCodeSVG value={link} level="M" marginSize={2} title={tr("Link către provocare", "Link to the challenge")} />
         </section>
       )}
 
       <section className="pad">
-        <h2>Răspunsurile tale</h2>
+        <h2>{tr("Răspunsurile tale", "Your answers")}</h2>
         <ol className="drop-list">
           {turns.map((t, i) => (
             <li key={i} style={{ "--g": gradeColors[t.mine.grade] } as React.CSSProperties}>
               <small>{t.prompt.text}</small>
-              <b>{t.mine.answer || "Fără răspuns"}</b><span>{dropGrades[t.mine.grade].name}, {metres(dropGrades[t.mine.grade].points * 10)}</span>
-              {t.mine.grade < 6 && <p>Aproape nimeni nu spune: {rareDrop(t.prompt.id).join(", ")}.</p>}
+              <b>{t.mine.answer || tr("Fără răspuns", "No answer")}</b><span>{dropGrades[t.mine.grade].name}, {metres(dropGrades[t.mine.grade].points * 10)}</span>
+              {t.mine.grade < 6 && <p>{tr("Aproape nimeni nu spune: ", "Almost nobody says: ")}{rareDrop(t.prompt.id).join(", ")}.</p>}
             </li>
           ))}
         </ol>
       </section>
 
-      {run.mode === "clasic" && <section className="pad"><h2>Cele mai adânci căderi</h2><Depths name={pass.playerLabel} best={save.best} /></section>}
-      <p className="demo-note">Demo: adversarii și clasamentul sunt inventați, iar răspunsurile se compară cu o listă fixă. Provocarea prin cod e reală.</p>
+      {run.mode === "clasic" && <section className="pad"><h2>{tr("Cele mai adânci căderi", "Deepest drops")}</h2><Depths name={pass.playerLabel} best={save.best} /></section>}
+      <p className="demo-note">{tr("Demo: adversarii și clasamentul sunt inventați, iar răspunsurile se compară cu o listă fixă. Provocarea prin cod e reală.", "Demo: rivals and rankings are made up, and answers are checked against a fixed list. The challenge code is real.")}</p>
     </main>
   );
 }
@@ -333,7 +334,7 @@ export function Depths({ name, best }: { name: string; best: number }) {
   if (me && me.place > 5) shown.push(me);
   return (
     <ol className="board drop-board">
-      {shown.map((p) => <li key={`${p.place}`} data-me={p.me || undefined} data-gap={p.place > 6 || undefined}><b>{p.place}</b><span>{p.name}{p.me && ", tu"}</span><span>{metres(p.metres)}</span></li>)}
+      {shown.map((p) => <li key={`${p.place}`} data-me={p.me || undefined} data-gap={p.place > 6 || undefined}><b>{p.place}</b><span>{p.name}{p.me && tr(", tu", ", you")}</span><span>{metres(p.metres)}</span></li>)}
     </ol>
   );
 }

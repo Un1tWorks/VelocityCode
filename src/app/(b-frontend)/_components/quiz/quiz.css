@@ -9,7 +9,9 @@
 .quiz-wall { position: relative; flex: none; height: clamp(9rem, 30svh, 17rem); }
 
 /* Intrarea */
-.quiz-in > .fan-logo { position: absolute; top: calc(env(safe-area-inset-top) + 0.75rem); left: var(--pad); width: 4.5rem; }
+.quiz-top { position: absolute; inset: calc(env(safe-area-inset-top) + 0.25rem) var(--pad) auto; display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; }
+.quiz-top .fan-logo { width: 4.5rem; }
+.quiz-top .lang-switch { margin-right: -0.5rem; border-radius: 0.375rem; background: rgb(11 9 18 / 0.8); }
 .quiz-in { position: relative; }
 .quiz-in .quiz-wall { height: clamp(11rem, 35svh, 21rem); }
 .quiz-about { padding-top: 1rem; }
@@ -54,6 +56,9 @@
 .quiz-none p { margin-top: 0.5rem; color: #ded7e8; }
 .quiz-keep { padding-top: 1rem; color: var(--color-haze); font-size: 0.9375rem; }
 .quiz-again { margin: auto auto 0; padding-top: 1rem; }
+.quiz-back { display: flex; align-items: center; justify-content: center; }
+.quiz-result .quiz-back { margin: auto auto 0; padding-top: 1rem; }
+.quiz-back + .quiz-again { margin-top: 0; padding-top: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
   .quiz-options button { animation: rise 0.3s var(--out) backwards; }

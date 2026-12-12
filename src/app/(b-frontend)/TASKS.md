@@ -27,3 +27,6 @@ Start right away with mock data; switch to the real API at B8. Tick the box when
 - 12 dec: B8 e făcut (pagina sponsorului, raport, formularul „Ce nu a mers?”), iar B9 e legat: campaniile cu id UUID merg pe server, restul pe date demo. Verificat în browser cu o bază de date de test locală, nu pe adresa publică și nici pe telefoane reale, deci rămân nebifate.
 - De știut pentru A: ramura schimbă și `src/app/manifest.ts`, `public/icons/*` și scoate `src/app/page.tsx` (prima pagină e acum în `(b-frontend)/page.tsx`).
 - De cerut la A: o rută pentru problemele sponsorului (problemă, gravitate, text, notă). Acum rămân în browser și se trimit prin copiere.
+- 12 dec: tot site-ul e în română și engleză. Butonul RO/EN e pe fiecare ecran, alegerea rămâne în `localStorage` (`bopit.lang`), iar `?lang=en` deschide direct în engleză. Un text nou se scrie `tr("română", "english")` din `_components/i18n.ts`. Verificat în browser la 375 px.
+- 12 dec: `/app` fără brățară deschide ecranul de scanare, cu buton spre un fan fictiv. Camera nu a fost încercată pe un telefon real.
+- De cerut la A: un câmp `language` la ciorna de campanie și la raport, ca AI-ul să scrie și în engleză. Acum textele scrise de AI pe server rămân în română și când site-ul e în engleză.
