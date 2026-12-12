@@ -93,6 +93,14 @@ Rules:
 - Timeout 10 s, output validated with zod. Any error or timeout returns the fallback draft with `"source": "fallback"`. Activation never depends on the AI.
 - The organizer reviews and edits every question before creating the campaign.
 
+Implementation notes (A7):
+- Always HTTP 200 with this exact shape, whether `source` is `"ai"` or `"fallback"`; only a malformed body (not JSON, a field of the wrong type) is a 400 `VALIDATION_ERROR`. Every request field is optional and defaults to `""`.
+- Strict validation of the AI output: exactly 5 questions, exactly 4 distinct options each, `correctOptionIndex` 0-3, threshold a multiple of 10 between 10 and 50. Anything else returns the fallback. Questions are renumbered 1-5 and worth 10 points each.
+- `rewardTitle` is always the organizer's own text from the brief (the fallback text only when the brief's is empty).
+- The fallback uses the sponsor, event and reward names from the brief; its five questions are generic music questions, marked provisional.
+- `factSheet` is cut to about 6000 characters before it reaches the model.
+- Provider: Gemini (`AI_API_KEY`, `AI_MODEL`; without `AI_MODEL` the default is `gemini-3.5-flash-lite`). The route runs with `maxDuration = 30`; the AI call itself is capped at 10 s.
+
 ## 2. Create a campaign
 
 `POST /api/campaigns`
@@ -368,6 +376,14 @@ No body. Response `data`:
 ```
 
 The server loads the stats from section 9 and sends ONLY those numbers (plus campaign name, sponsor, objective) to the AI. The prompt forbids any number that is not in the input. Timeout 10 s, zod validation, and a template fallback built from the same numbers (`"source": "fallback"`). The report must say that a validation proves a reward was claimed, not a purchase.
+
+Implementation notes (A8):
+- HTTP 200 with this exact shape for `"ai"` and `"fallback"`; 404 `NOT_FOUND` for an unknown or malformed id, 500 `INTERNAL_ERROR` only if the stats cannot be loaded. Works for any campaign status (SIMULARE is `completed`).
+- The stats come from the same code as section 9, so they are the same numbers.
+- Automatic number check: every number in the AI text must be a section 9 value, written as in the JSON (`2.5`) or with a decimal comma (`2,5`). Percentages in any form (`%`, "40 procent", "la suta"), sums, thousands separators and numbers in words, Romanian (compounds included) or English, fail the check (only "zero" is allowed, when a value is 0), and so does any number outside a verbatim quote of the campaign name, sponsor or objective. A failed check returns the fallback. Sentences or points about sales, purchases or revenue (vanzari, cumparari, incasari, venituri, profit, ROI) are dropped; if that leaves a list under its minimum, it is topped up with points of the template report.
+- The server always ends `summary` with the fixed sentence "O validare la stand dovedeste ca premiul a fost ridicat, nu ca s-a facut o vanzare." When `isSimulation` is true, it adds "Cifrele provin dintr-o simulare, nu dintr-un eveniment real." before it.
+- `highlights`: 2-4 items, `recommendations`: 2-3 items. The route runs with `maxDuration = 30`; the AI call is capped at 10 s, with up to two retries on a 429/5xx answer, each only while at least 4 s are left (shared with A7).
+- For the analytics page (B): the report can take about 12 s (stats + AI). Call it once, on a button click, not on the stats poll, and do not abort the request before 15 s. Each call can make up to 3 Gemini requests.
 
 ## 11. Health check (ops only, no screen uses it)
 
