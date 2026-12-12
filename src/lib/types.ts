@@ -184,7 +184,7 @@ export interface RedeemRewardInput {
 
 export type RedemptionStatus = "redeemed" | "already_redeemed" | "expired" | "invalid";
 
-/** All four statuses arrive as HTTP 200 in `data`. Only a wrong PIN or a bad body is an ApiFailure. */
+/** All four statuses arrive as HTTP 200 in `data`. Only a wrong PIN, a locked client (429) or a bad body is an ApiFailure. */
 export interface RedemptionResult {
   status: RedemptionStatus;
   message: string;
@@ -192,6 +192,11 @@ export interface RedemptionResult {
   rewardTitle: string | null;
   /** true: the booth shows "VERIFICA ACTUL" before handing the reward */
   ageRestricted: boolean | null;
+  /**
+   * Sponsor of the reward's campaign; null for "invalid". The server always sends it.
+   * Optional in the type only until B's mocks set it (then A makes it required).
+   */
+  sponsorName?: string | null;
 }
 
 export interface CampaignStats {
@@ -236,6 +241,8 @@ export interface ApiFailure {
   error: {
     code: string;
     message: string;
+    /** Only on 429 TOO_MANY_PIN_ATTEMPTS: seconds until the booth may try a PIN again. */
+    retryAfterSeconds?: number;
   };
 }
 

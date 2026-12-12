@@ -311,17 +311,22 @@ Response `data`:
 ```json
 {
   "status": "redeemed",
-  "message": "Reward successfully redeemed.",
+  "message": "Premiu validat. Poti inmana premiul.",
   "rewardTitle": "Branded merchandise",
-  "ageRestricted": true
+  "ageRestricted": true,
+  "sponsorName": "Sponsor Demo"
 }
 ```
 
-- Statuses: `redeemed`, `already_redeemed`, `expired`, `invalid`. **All four are HTTP 200 with `data.status`.** `rewardTitle` and `ageRestricted` are `null` for `invalid`.
+- Statuses: `redeemed`, `already_redeemed`, `expired`, `invalid`. **All four are HTTP 200 with `data.status`.** `rewardTitle`, `ageRestricted` and `sponsorName` are `null` for `invalid`.
 - When `ageRestricted` is true the booth shows a big "VERIFICA ACTUL" banner on the result screen.
-- Only errors: wrong PIN `401 INVALID_PIN`, malformed body `400 VALIDATION_ERROR`.
+- `sponsorName` is the sponsor of the campaign the reward belongs to. The booth shows it on every result screen, so staff notice a reward from another sponsor's stand. It is shown after the fact: a `redeemed` answer means the reward is already used.
+- **Order of checks: PIN first, then the token.** The token is not looked at until the PIN is right, so a wrong PIN gets `401 INVALID_PIN` whatever the token is (missing, empty, unknown or real), and a right PIN with a token that matches nothing gets `200` with `status: "invalid"`. To check a PIN alone (the booth's PIN screen), send it with a token that cannot exist, for example `{ "token": "verificare-pin", "pin": "..." }`: `200 invalid` means the PIN is right. No reward is touched (a right PIN only clears this client's wrong-PIN count).
+- **Wrong-PIN limit, per client (IP):** 10 wrong PINs within 15 minutes lock that client for 5 minutes (the 10th wrong PIN already gets the 429). Every booth phone on one hotspot shares one IP, so one count. While locked, every request gets `429 TOO_MANY_PIN_ATTEMPTS`, even with the right PIN, with `error.retryAfterSeconds` and a `Retry-After` header. A right PIN resets the count. The `INVALID_PIN` message says how many tries are left ("PIN gresit. Mai ai 3 incercari.", "... Mai ai o incercare."). The count is kept in the database (`booth_pin_attempt()`), so it holds across Vercel instances; if that call fails (function missing, database error), the same rules run in memory per server instance.
+- Errors: wrong PIN `401 INVALID_PIN`; locked client `429 TOO_MANY_PIN_ATTEMPTS`; malformed body (not JSON, no `pin` string, or, after a right PIN, a missing, empty or over-200-character `token`) `400 VALIDATION_ERROR`.
 - PIN: `BOOTH_PIN` has at least 6 characters; compare with `crypto.timingSafeEqual` (equal-length buffers).
-- Hash the token on the server and call `supabase.rpc("redeem_reward", { p_token_hash: tokenHash, p_redeemed_by: "booth" })`; then read the reward's campaign for `rewardTitle` / `ageRestricted`.
+- Hash the token on the server and call `supabase.rpc("redeem_reward", { p_token_hash: tokenHash, p_redeemed_by: "booth" })`; then read the reward's campaign for `rewardTitle` / `ageRestricted` / `sponsorName`.
+- To unlock a client by hand (demo day): `delete from public.booth_pin_failures;` in the Supabase SQL editor.
 
 ## 9. Get campaign analytics
 
@@ -391,7 +396,7 @@ Implementation notes (A8):
 
 ## Shared error codes
 
-`VALIDATION_ERROR`, `NOT_FOUND`, `CAMPAIGN_NOT_ACTIVE`, `INVALID_ANSWERS`, `INVALID_PIN`, `INTERNAL_ERROR`.
+`VALIDATION_ERROR`, `NOT_FOUND`, `CAMPAIGN_NOT_ACTIVE`, `INVALID_ANSWERS`, `INVALID_PIN`, `TOO_MANY_PIN_ATTEMPTS` (429, with `error.retryAfterSeconds`), `INTERNAL_ERROR`.
 
 Redemption outcomes and reward statuses are not error codes.
 
