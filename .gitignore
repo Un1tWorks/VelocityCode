@@ -23,3 +23,9 @@ coverage/
 *.log
 .DS_Store
 Thumbs.db
+
+# Next.js / TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+.vercel

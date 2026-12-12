@@ -137,6 +137,8 @@ Response `data`:
 
 A new campaign is always `draft`. Validate that each question has at least two options and that `correctOptionIndex` points to an existing option.
 
+Implemented as: HTTP `201`. Also `400 VALIDATION_ERROR` when `rewardScoreThreshold` is above the maximum score, when the name starts with `SIMULARE` (reserved for the seed), or for an unknown `eventId` / `sponsorId`. Question positions are renumbered 1..n in order. `joinUrl` uses `NEXT_PUBLIC_APP_URL`, or the request's own origin if that variable is missing or still `localhost` on a deployed site.
+
 ## 3. Read public campaign information
 
 `GET /api/campaigns/:campaignId/public`
@@ -177,7 +179,7 @@ Response `data`:
 { "recorded": true }
 ```
 
-`anonymousSessionId` is required: the phone generates it once with `crypto.randomUUID()` and keeps it in `localStorage`. One visit per device per campaign (`insert ... on conflict do nothing`); a reload returns `{ "recorded": false }`. Called only by the fan landing page.
+`anonymousSessionId` is required: the phone generates it once with `crypto.randomUUID()` and keeps it in `localStorage`. One visit per device per campaign (`insert ... on conflict do nothing`); a reload returns `{ "recorded": false }`. A campaign that is not `active` also returns `{ "recorded": false }` (HTTP 200), so opening a draft or the SIMULARE link changes no numbers. Called only by the fan landing page.
 
 ## 4. Activate a campaign
 
@@ -189,7 +191,7 @@ No body. Response `data`:
 { "campaignId": "uuid", "status": "active", "joinUrl": "https://example.vercel.app/c/uuid" }
 ```
 
-Only a `draft` campaign can be activated.
+Only a `draft` campaign can be activated. An already `active` campaign returns the same `200` response (a double click is harmless); `paused` or `completed` returns `409 VALIDATION_ERROR`.
 
 ## 5. Join a campaign (idempotent)
 
@@ -262,6 +264,7 @@ Rules:
 - First submit: score the answers, mark the session `completed` with `completed_at`, and if qualified generate `rewardId`, compute the token (see top) and call `supabase.rpc("issue_reward", { p_reward_id, p_game_session_id, p_campaign_id, p_participant_id, p_token_hash })`. That function decrements stock and inserts the reward in one transaction.
 - **Any later submit on a completed session returns the SAME response with HTTP 200** (answers in the body are ignored): load the saved score, recompute `rank`, and if a reward exists recompute its token from `rewards.id`. Never `409`. This is what makes the offline retry safe: if the first response was lost, the retry still gets the token.
 - `rank` is the session's position with the leaderboard order (section 7).
+- A session that is still `in_progress` when its campaign is no longer `active` gets `409 CAMPAIGN_NOT_ACTIVE`. **Fan client: retry only on a network error or a 5xx; any 4xx is final** (otherwise the offline retry loops forever).
 
 ## 7. Get the leaderboard
 
@@ -339,13 +342,13 @@ Definitions:
 - `campaignVisits`: unique devices that opened the landing page.
 - `uniqueParticipants`: distinct participants with a game session for this campaign.
 - `completedActivities`: completed game sessions.
-- `rewardsUnlocked`: issued plus redeemed rewards.
+- `rewardsUnlocked`: every reward row (issued, redeemed, or expired after a late scan).
 - `verifiedRedemptions`: rows in `redemptions`.
-- `averageScore`: over completed sessions; `0` when none.
-- `redemptionRate`: verified redemptions / rewards unlocked; `0` when none.
+- `averageScore`: over completed sessions, 1 decimal; `0` when none.
+- `redemptionRate`: verified redemptions / rewards unlocked, 4 decimals; `0` when none.
 - `rewardsOutOfStock`: completed sessions that qualified but got `out_of_stock` (score >= threshold and no reward row).
 - `rewardStockRemaining`: `null` when unlimited.
-- `costPerVerifiedRedemptionEur`: `activationPriceEur / verifiedRedemptions`, rounded; `null` if either is missing or zero.
+- `costPerVerifiedRedemptionEur`: `activationPriceEur / verifiedRedemptions`, rounded to 2 decimals (2500 / 1000 = `2.5`, as in the pitch); `null` if either is missing or zero.
 
 The UI shows these as a funnel: visits → participants → completed → rewards → verified, with the % between each step. Never merge them into one "engagement" number. Do not label redemptions as purchases or sales.
 
@@ -365,6 +368,10 @@ No body. Response `data`:
 ```
 
 The server loads the stats from section 9 and sends ONLY those numbers (plus campaign name, sponsor, objective) to the AI. The prompt forbids any number that is not in the input. Timeout 10 s, zod validation, and a template fallback built from the same numbers (`"source": "fallback"`). The report must say that a validation proves a reward was claimed, not a purchase.
+
+## 11. Health check (ops only, no screen uses it)
+
+`GET /api/health` → `data` (`HealthResult`): { database: "ok" | "error", tables: { events: 3, ... }, redeemRewardProbe: "invalid", env: { supabase, rewardTokenSecret, boothPin, aiKey } }` (env as booleans, never values). 200 when every table and the `redeem_reward` probe answer, 503 otherwise, 500 `INTERNAL_ERROR` when the database is not configured. Used by A after each deploy and on demo morning.
 
 ## Shared error codes
 
