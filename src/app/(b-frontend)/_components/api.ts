@@ -65,7 +65,7 @@ export const DEMO_BOOTH = "demo";
 export const isDemoCode = (token: string) => /^demo-/i.test(token);
 /** Standul așteaptă cu omul în față, deci renunță mai repede. */
 export const redeemReward = (input: RedeemRewardInput): Promise<RedemptionResult> =>
-  input.pin === DEMO_BOOTH || isDemoCode(input.token) ? booth.redeemReward(input.token) : call("/rewards/redeem", input, "POST", 8_000);
+  input.pin === DEMO_BOOTH ? booth.redeemReward(input.token) : call("/rewards/redeem", input, "POST", 8_000);
 export { ApiError };
 export { demoCodes, resetBoothDemo } from "./mock-booth";
 

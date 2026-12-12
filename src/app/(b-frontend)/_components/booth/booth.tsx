@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RedemptionResult } from "@/lib/types";
-import { ApiError, DEMO_BOOTH, demoCodes, isDemoCode, redeemReward, resetBoothDemo } from "../api";
+import { ApiError, DEMO_BOOTH, demoCodes, redeemReward, resetBoothDemo } from "../api";
 import { Led } from "../app/led";
 import { Scanner } from "../app/scanner";
 import { Logo } from "../logo";
@@ -140,7 +140,7 @@ function Desk({ pin, onLock }: { pin: string; onLock: (why: string) => void }) {
     if (result.status === "redeemed") addCheck(token, result.rewardTitle ?? "Premiu");
     ring(result.status === "redeemed");
     setTyped("");
-    setShown({ result, before, lost: lost.current.delete(token) && result.status === "already_redeemed", practice: demo || isDemoCode(token) });
+    setShown({ result, before, lost: lost.current.delete(token) && result.status === "already_redeemed", practice: demo });
   }
 
   function onRead(text: string) {
