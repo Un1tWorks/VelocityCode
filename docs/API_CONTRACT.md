@@ -366,6 +366,10 @@ No body. Response `data`:
 
 The server loads the stats from section 9 and sends ONLY those numbers (plus campaign name, sponsor, objective) to the AI. The prompt forbids any number that is not in the input. Timeout 10 s, zod validation, and a template fallback built from the same numbers (`"source": "fallback"`). The report must say that a validation proves a reward was claimed, not a purchase.
 
+## 11. Health check (ops only, no screen uses it)
+
+`GET /api/health` → `data: { database: "ok" | "error", tables: { events: 3, ... }, redeemRewardProbe: "invalid", env: { supabase, rewardTokenSecret, boothPin, aiKey } }` (env as booleans, never values). 200 when every table and the `redeem_reward` probe answer, 503 otherwise, 500 `INTERNAL_ERROR` when the database is not configured. Used by A after each deploy and on demo morning.
+
 ## Shared error codes
 
 `VALIDATION_ERROR`, `NOT_FOUND`, `CAMPAIGN_NOT_ACTIVE`, `INVALID_ANSWERS`, `INVALID_PIN`, `INTERNAL_ERROR`.
