@@ -216,6 +216,16 @@ export interface SponsorReport {
   recommendations: string[];
 }
 
+/** GET /api/health (ops only). Env vars as booleans, never their values. */
+export interface HealthResult {
+  database: "ok" | "error";
+  /** Row count per table; null when the table did not answer. */
+  tables: Record<string, number | null>;
+  /** "invalid" when redeem_reward answers (the probe hash matches no reward). */
+  redeemRewardProbe: string | null;
+  env: { supabase: boolean; rewardTokenSecret: boolean; boothPin: boolean; aiKey: boolean };
+}
+
 export interface ApiSuccess<T> {
   data: T;
   error: null;

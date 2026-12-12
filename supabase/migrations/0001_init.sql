@@ -272,3 +272,15 @@ $$;
 
 revoke all on function public.redeem_reward(text, text) from public, anon, authenticated;
 grant execute on function public.redeem_reward(text, text) to service_role;
+
+-- ---------------------------------------------------------------------------
+-- A9 hardening (12 Dec 2026). Supabase grants table privileges to anon and
+-- authenticated by default. RLS with no policies already hides every row, but
+-- the Data API must refuse those roles outright (root CLAUDE.md, section 9).
+-- The app uses only service_role, which keeps its own grants and bypasses RLS.
+-- Idempotent: on a database created before 12 Dec, run just this block.
+-- ---------------------------------------------------------------------------
+revoke all on all tables in schema public from anon, authenticated;
+revoke all on all sequences in schema public from anon, authenticated;
+alter default privileges in schema public revoke all on tables from anon, authenticated;
+alter default privileges in schema public revoke all on sequences from anon, authenticated;
