@@ -1,236 +1,244 @@
-# STAGEPLAY — Project Memory for Claude Code
+# STAGEPLAY — Coding Instructions
 
-> **Purpose:** Persistent product and engineering context for every developer and AI coding assistant working on STAGEPLAY.
-> **Event context:** HACKSTAGE 2026, Bucharest, Romania.
-> **Product naming:** The source specification names the app **STAGEPLAY** and the event **HACKSTAGE 2026**. Keep STAGEPLAY as the product name unless the team captain explicitly confirms a rename.
+## 1. Objective
 
-## 1. Product in one sentence
+Build a working STAGEPLAY MVP for HACKSTAGE 2026. STAGEPLAY connects a sponsor campaign to a fan activity, a live leaderboard, a reward, a one-time booth redemption, and basic campaign reporting.
+
+The demo's complete path is:
+
+**Organizer creates a campaign → fan joins from a QR/link → fan completes one quiz → leaderboard updates → eligible fan receives a reward → booth staff redeem it once → analytics show the result.**
+
+Build this path before adding anything else. This file is the coding brief; commercial strategy and future product ideas belong in `PITCH.md` and are intentionally not implementation requirements.
+
+## 2. Repository starting point
+
+The Git repository is already created, but the application itself is not. Start the application from a clean slate in this repository. Do not spend the first session searching for existing application routes, components, migrations, or business logic that have not been written.
 
-**STAGEPLAY is an AI-powered, B2B sponsorship activation platform that turns passive event sponsorship into interactive, measurable audience engagement.** Organizers and brands create campaigns; fans join instantly by QR code, take part in an activity, and can unlock a reward; sponsor staff verify redemptions; organizers and sponsors see campaign results.
+Keep the existing project notes and `.gitignore`. Initialize the application in the repository root. If the scaffolding tool refuses to run in a non-empty directory, scaffold in a temporary directory and merge the generated app/config files without overwriting `CLAUDE.md`, `README.md`, or `.gitignore`.
 
-STAGEPLAY is not just a quiz or a QR-code game. Its value is the complete, reusable journey:
+## 3. Fixed technology stack
 
-**Campaign creation → QR entry → fan participation → live event interaction → reward unlock → verified redemption → campaign reporting.**
+These choices are mandatory for the hackathon MVP. Do not introduce alternative frameworks or hosting platforms without Luci's approval.
+
+- **Web framework:** Next.js App Router.
+- **Language:** TypeScript.
+- **Database and backend services:** Supabase (PostgreSQL; Supabase client from server-side code).
+- **Hosting:** Vercel.
+- **Styling:** Tailwind CSS.
+- **API:** Next.js Route Handlers under `src/app/api/**`.
+- **Live leaderboard:** start with polling; use Supabase Realtime only if the basic flow is already reliable.
+- **AI:** optional server-side LLM API for campaign drafts. The demo must still work with fallback content when the API key is missing or the provider fails.
 
-## 2. The problem and the value
+Do not add a separate backend service, another database, native mobile apps, or a complex state-management framework for this MVP.
 
-Traditional event sponsorship often produces visibility (logos, banners, screens, booths) without proving that attendees actively engaged with the sponsor. Booth traffic and meaningful interactions can be difficult to measure, while one-off activations are costly to rebuild for each event.
+## 4. MVP scope
 
-- **Organizers** get a reusable sponsor activation product, more value to offer sponsors, and measurable campaign reporting.
-- **Sponsors / brands** turn exposure into participation, encourage booth visits, distribute rewards, and measure engagement and verified redemptions.
-- **Fans** get a quick, entertaining activity, friendly competition, and the chance to unlock a reward without installing an app or completing a lengthy registration.
-- **Experiential agencies** can reuse and manage campaigns for multiple clients instead of building each activation from scratch.
+### Must work
 
-Do not claim that QR codes, quizzes, or leaderboards are unique. The intended differentiation is the integrated, repeatable system connecting digital participation to a real-world sponsor activation and verified reward redemption. This positioning is a hypothesis to validate, not a proven competitive advantage.
+1. Organizer creates one campaign with an event, sponsor, five quiz questions, and a reward condition.
+2. Organizer activates the campaign and gets a join URL/QR code.
+3. Fan joins as a guest in a mobile browser; no account or app installation is required.
+4. Fan completes one multiple-choice quiz.
+5. The server calculates the score and records the result.
+6. The leaderboard and basic counts update.
+7. A fan who meets the score threshold receives a unique reward QR/token.
+8. Booth staff enter a simple PIN and scan or paste the reward token.
+9. The backend accepts the first valid redemption and rejects a second attempt.
+10. Analytics show visits, participants, completions, rewards, and verified redemptions.
 
-## 3. Users and interfaces
+### Explicitly out of scope
 
-Build one platform with a shared backend and four purpose-specific interfaces:
+No role-based enterprise access control, multi-tenant permissions, complex account system, payments, POS integrations, purchase attribution, CRM, social features, chat, AR/3D, native apps, multiple game types, or elaborate automated test suites. Do not build these during the 24-hour MVP.
 
-1. **Organizer dashboard (web):** create and configure events, sponsors, and campaigns; generate/review AI content; activate campaigns; generate QR codes; monitor activity and analytics.
-2. **Fan experience (mobile-first web):** open a campaign from a QR/link; join as a guest; understand the activity; play; submit a score; view progress/leaderboard; unlock and display a reward QR. No native app is required for the MVP.
-3. **Stage display (large-screen web):** show campaign branding, join QR, participation count, leaderboard, team scores, or collective campaign progress. Must be legible from a distance.
-4. **Sponsor redemption interface (mobile-friendly web):** allow authorized booth staff to scan or enter a reward token, see whether it is valid, and redeem it once. This can be a protected page in the same web app.
+For the booth, use one `BOOTH_PIN` environment variable or an unguessable demo link. Do not implement a roles/permissions matrix. Organizer access can remain a clearly labelled hackathon demo surface; never describe it as production-grade security.
 
-**Primary user types:** organizer/campaign manager, sponsor/brand, fan/attendee, and sponsor booth staff. Keep permissions appropriate to each role.
+## 5. Source of truth and shared contracts
 
-## 4. The end-to-end product flow (the golden path)
+The following files define the cross-agent contracts. Read them before implementing a feature:
 
-1. An organizer creates a campaign and selects/configures the event, sponsor, objective, game template, duration, branding, and reward.
-2. The AI assistant can draft a campaign concept, title, description, instructions, questions, answer options, and reward messaging. The organizer reviews and edits the result.
-3. The organizer activates the campaign. STAGEPLAY creates a campaign-specific QR code/link for screens, booths, and event materials.
-4. A fan scans the code and enters a fast, mobile-friendly experience. A guest session or anonymous participant ID is enough for the MVP.
-5. The fan completes one short activity. A quiz is the recommended MVP starting point; other formats (trivia, timed challenge, voting, team competition) can come later.
-6. The backend records/validates the result. The public or stage leaderboard updates, preferably in real time; reliable polling is acceptable for the MVP.
-7. A participant who meets the campaign's reward conditions receives a unique reward token/QR.
-8. Booth staff scan the reward. The backend checks that it exists, belongs to the correct campaign, is unexpired, and has not already been redeemed. It then records redemption exactly once.
-9. The organizer/sponsor dashboard shows campaign results.
+- `docs/API_CONTRACT.md` — route names, request bodies, response bodies, and expected errors.
+- `src/lib/types.ts` — shared TypeScript types used by every feature.
+- `supabase/migrations/0001_init.sql` — database schema, constraints, indexes, RLS settings, and atomic redemption function.
+- `supabase/migrations/0002_display_name.sql` — adds the participant display name.
 
-**This entire journey is the product.** A polished dashboard or game without verified reward redemption and reporting is an incomplete demonstration.
+**Do not independently invent table names, field names, API routes, or response shapes.** If a contract needs to change, propose the change to Agent 1 (Integrator). Agent 1 updates the shared files and informs every agent before implementation continues.
 
-## 5. MVP: build this, in this order
+The SQL migration uses snake_case database columns. API payloads and shared application DTOs use camelCase unless a type explicitly represents a database row.
 
-The hackathon MVP must prove one complete, convincing campaign—not a large collection of partial features.
+## 6. Repository structure
 
-**P0 — Shared foundation**
-- Inspect the current repository and retain its working framework and architecture where practical.
-- Agree on the data model and API contracts before parallel implementation.
-- Set up persistent storage and a shared deployment/test environment.
+Create and maintain this structure. Agents may add files inside their owned feature folders, but must not move or rename shared paths without approval.
 
-**P1 — Core participation journey**
-- Organizer can create and activate one campaign.
-- Campaign has a QR code/link.
-- Fan can join as a guest and complete one polished quiz/game.
-- Score is verified/recorded server-side.
-- Leaderboard and participant/completion counts update.
+```text
+CLAUDE.md
+PITCH.md
+README.md
+docs/
+  API_CONTRACT.md
+src/
+  app/
+    api/                         # Agent 1 only
+    (organizer)/organizer/       # Agent 2: organizer dashboard and campaign creation
+    c/[campaignId]/               # Agent 3: QR entry / campaign landing
+    play/[sessionId]/             # Agent 4: quiz and result
+    stage/[campaignId]/           # Agent 5: stage display
+    redeem/                       # Agent 6: booth redemption
+    analytics/[campaignId]/      # Agent 2: campaign reporting
+  components/ui/                 # Agent 1 only: shared primitives
+  features/
+    organizer/                   # Agent 2
+    analytics/                   # Agent 2
+    fan/                         # Agent 3
+    game/                        # Agent 4
+    stage/                       # Agent 5
+    redemption/                  # Agent 6
+  app/manifest.ts                # Agent 1: PWA manifest
+  lib/                           # Agent 1 only: types, clients, shared utilities, fallback campaign
+public/
+  sw.js                          # Agent 1: service worker
+supabase/
+  migrations/                    # Agent 1 only (0001_init.sql, 0002_display_name.sql)
+scripts/
+  seed.ts                        # Agent 1: resets the DB and creates the demo campaign
+.claude/
+  agents/stageplay-reviewer.md   # review subagent, run by Agent 1 before merging
+AGENTS.md                        # points Cursor / Codex / Gemini to this file
+docs/
+  API_CONTRACT.md                # Agent 1 only
+  DEMO.md                        # pitch team: demo script, backup plan, hand-in checklist
+.env.example
+```
 
-**P2 — Sponsor conversion journey**
-- Eligible fan receives a unique reward QR/token.
-- Staff can validate and redeem it.
-- Duplicate and expired redemptions are rejected.
-- Redemption is persisted and reflected in campaign analytics.
+Keep page files thin. Put domain-specific components and UI logic in the owning `src/features/<area>/` folder. Use the API contract for all cross-feature data access.
 
-**P3 — AI and presentation**
-- AI generates structured campaign content and questions.
-- Organizer can review/edit before activation.
-- Stage screen and sponsor branding look presentation-ready.
-- Basic reporting distinguishes campaign visits/scans, unique participants, completions, rewards unlocked, and verified redemptions.
+## 7. Six-agent ownership map
+
+There are six implementation agents. Each agent owns the listed paths and is responsible for making that slice work against the shared API. Do not edit another agent's owned files.
 
-**Out of MVP unless already trivial:** native iOS/Android apps, complex profiles, social networking/chat, 3D/AR, many game types, advanced ML, CRM/POS integrations, purchase attribution, complex enterprise permissions, and a complex payment system.
+| Owner | Responsibility | Exclusive paths |
+|---|---|---|
+| **Agent 1 — Integrator / Backend** | Initialize Next.js, connect Supabase, own schema and API, shared types, environment setup, integration, and final build. | `src/app/api/**`, `src/lib/**`, `src/components/ui/**`, `supabase/**`, `docs/**`, root config files, `.env.example` |
+| **Agent 2 — Organizer / Analytics** | Campaign creation/editing, event and sponsor inputs, AI draft review, activation and QR display in the organizer flow, and the campaign metrics screen. | `src/app/(organizer)/organizer/**`, `src/features/organizer/**`, `src/app/analytics/[campaignId]/**`, `src/features/analytics/**` |
+| **Agent 3 — Fan entry** | QR landing page, campaign details, guest entry and join/session-start UI. | `src/app/c/[campaignId]/**`, `src/features/fan/**` |
+| **Agent 4 — Quiz / Game** | Mobile quiz UI, answer selection, submission state, score/result screen, and reward presentation using the shared API. | `src/app/play/[sessionId]/**`, `src/features/game/**` |
+| **Agent 5 — Stage display** | Large-screen campaign view, QR presentation, leaderboard and participant count display. | `src/app/stage/[campaignId]/**`, `src/features/stage/**` |
+| **Agent 6 — Redemption** | Booth PIN and token entry/scanning UI and redemption result states. | `src/app/redeem/**`, `src/features/redemption/**` |
+
+### Who runs which agent
 
-## 6. Technical direction
+An "agent" is a Claude Code session, not a person. Two developers run all six:
 
-The exact stack is **not mandated**. Choose the simplest reliable technology that fits the existing repository and the team's skills. Do not replace a working stack just because another stack is fashionable.
+- **Person A (backend + sponsor side):** Agent 1, Agent 2.
+- **Person B (everything the audience sees):** Agent 3, Agent 4, Agent 5, Agent 6.
 
-Possible implementation choices from the project specification:
-- **Frontend:** React or Next.js; responsive mobile-first UI.
-- **Backend:** Next.js server functions, Node/Express, FastAPI, or an equivalent familiar server.
-- **Database:** PostgreSQL/Supabase or another persistent relational store.
-- **Live updates:** Supabase Realtime, WebSockets, Firebase, or polling. Prefer reliability over novelty.
-- **AI:** server-side LLM API calls with structured JSON output and validation.
-- **QR:** campaign-specific join QR and unique reward QR/token; encode opaque identifiers, never personal or sensitive data.
-- **Deployment:** use a hosting provider the team already knows; ensure all demo devices can access the same environment.
+Every session starts with a message naming its agent, for example: "You are Agent 4. Work only in your exclusive paths." A session that does not know its agent number must ask before editing files.
 
-### Core domain records
+Until Agent 1 has the API running, B's agents build against mock data typed with `src/lib/types.ts`, then switch to the real API. Keep mocks inside the agent's own feature folder.
 
-The database needs to represent at least:
+### Shared-file rule
 
-- **Events:** name, location, start/end dates.
-- **Sponsors:** name, logo, brand information.
-- **Campaigns:** event, sponsor, name, description, objective, game type, status, schedule, reward configuration, created time.
-- **Participants:** anonymous/guest session identifier and created time; avoid unnecessary personal data.
-- **Game sessions:** campaign, participant, score, status, start/completion times.
-- **Game questions:** campaign, question, answer options, correct answer, points.
-- **Rewards:** campaign, participant, secure token identifier/hash, status, expiry, redeemed time.
-- **Redemptions:** reward, campaign, redeemed time, staff identity/actor where available.
+**Only Agent 1 may edit shared files.** This includes `src/lib/types.ts`, `src/app/api/**`, Supabase migrations, shared UI primitives, root layouts/styles, package manifests, build configuration, and `docs/API_CONTRACT.md`. Other agents must request a change from Agent 1 rather than editing these files themselves.
 
-Developers may refine the schema, but all interfaces must use consistent shared models and contracts. Persistent business records must not live only in browser state or local storage.
+Each agent should work on a separate branch or worktree named for its area. Agent 1 integrates and resolves conflicts. Never have two agents editing the same file at the same time. If the team is using one shared working tree, agents must still respect the same exclusive path ownership.
 
-### Shared backend responsibilities
+## 8. Team leadership
 
-The backend is the source of truth for campaign state, participant/game records, scores, reward eligibility, reward validity, redemptions, and analytics. The frontend displays state and requests actions; it does not decide business-critical outcomes.
+**Team captain: Luci.** Luci owns product scope, priority calls, and final decisions when product requirements conflict. Agent 1 is the technical integrator and owns shared technical contracts; this does not replace Luci as team captain.
 
-Use clear campaign statuses such as `draft`, `active`, `paused`, and `completed`. Do not allow joining inactive campaigns.
+Escalate only decisions that affect scope, shared contracts, or the end-to-end demo. For small reversible UI decisions, make a sensible choice and keep moving.
 
-## 7. Non-negotiable business and security rules
+## 9. Database and API rules
 
-- **Scores:** calculate or validate on the server. Never trust a client-submitted score. Prevent accidental duplicate submissions and define refresh/rejoin behavior.
-- **Rewards:** every reward has a unique, hard-to-guess token/identifier and is linked to a participant and campaign. Enforce expiry and single redemption on the server.
-- **Atomic redemption:** concurrent attempts to redeem the same reward must not both succeed. Use a database transaction, conditional update, or equivalent atomic operation.
-- **Campaign validation:** reward and game actions must verify campaign status and relevant campaign rules.
-- **Access control:** organizers manage campaigns; sponsor staff access only the redemption functionality they need; participants cannot access administration.
-- **Secrets:** API keys and privileged database credentials stay server-side and out of source control/frontend bundles.
-- **Privacy:** collect as little participant data as possible. Guest/anonymous access is preferred for the MVP.
-- **Measurement honesty:** a scan is not a participant; a reward claim is not a redemption; a redemption is not proof of purchase. Purchase attribution requires a POS or other transaction integration.
-- **No fake success:** never show a successful redemption unless the backend has actually recorded it.
+Use the concrete schema in `supabase/migrations/` (`0001_init.sql`, then `0002_display_name.sql`). The MVP entities are:
 
-## 8. AI campaign assistant
+- `events`
+- `sponsors`
+- `campaigns`
+- `campaign_visits`
+- `participants`
+- `game_sessions`
+- `game_questions`
+- `rewards`
+- `redemptions`
 
-AI should save organizers time creating campaigns. It is not a free-form chatbot and must not generate arbitrary executable game code during a live event.
+The API routes and JSON contracts are defined in `docs/API_CONTRACT.md`. Implement those contracts as written before adding endpoints.
 
-**AI may generate:** campaign concepts, titles, descriptions, instructions, quiz questions, answer options, correct-answer metadata, challenge text, and sponsor-themed/reward copy.
+Business-critical rules:
 
-**Required behavior:**
-- Send requests to the model from the server; never expose API keys in the browser.
-- Request structured JSON matching an application-defined schema.
-- Validate and sanitize the response before saving it.
-- Let the organizer review and edit content before activation.
-- Handle malformed output, timeouts, and provider failures.
-- Keep fallback/prepared content so the campaign and demo still work if AI is unavailable.
+- The backend is the source of truth for campaign status, scores, reward eligibility, and redemption.
+- Never accept a score calculated by the browser. The server compares submitted answer choices with the stored correct answers.
+- Never send `correctOptionIndex` to the public fan client before answer submission.
+- A campaign must be `active` before a fan can join.
+- A game session can be completed only once.
+- Store only a hash of the reward token in the database. Return the raw token to the participant once, when the reward is issued.
+- Redemption must be atomic. Use the SQL `redeem_reward` function; do not implement a read-then-write check in the browser or in separate non-atomic API calls.
+- A reward can be redeemed once only. A second attempt must return `already_redeemed`. All four redemption outcomes (`redeemed`, `already_redeemed`, `expired`, `invalid`) come back as HTTP 200 with `data.status`; the booth UI shows a different screen for each. Only a wrong PIN or a malformed request is an error response.
+- The fan client saves the raw reward token in `localStorage` (keyed by session ID) the moment it receives it, and shows it from there after a reload. The server cannot return it again.
+- Visits are recorded only by `POST /api/campaigns/:campaignId/visit`, called once per load of the fan landing page. The stage display and organizer pages poll `GET .../public` and `GET .../leaderboard`, which never record visits.
+- Festival crowds have bad mobile signal. The fan flow uses only two data requests: join (returns all five questions at once) and submit (sends all answers at once). Between them the quiz runs with no network. If submit fails, keep the answers in `localStorage`, show "Saved, sending when you have signal", retry automatically (every few seconds and on the browser `online` event), and never lose them on reload. Keep fan pages light: no large images, video or heavy fonts.
+- The app is a PWA, owned by Agent 1 (`src/app/manifest.ts`, `public/sw.js`, the registration in the root layout). Use the built-in Next.js manifest and a small hand-written service worker; no PWA build plugin. Service worker rules: never cache `/api/**`; cache `/_next/static/**` cache-first (file names are hashed, so they never go stale); fan pages network-first with the cached copy as offline fallback, so a new deploy shows as soon as there is signal; a cache name with a version that changes on every deploy; `skipWaiting` + `clients.claim`. Keep the `localStorage` retry for answers: do not replace it with Background Sync, which iPhones do not support. If the service worker ever serves a broken or stale page, ship a `sw.js` that unregisters itself and clears its caches. Add the manifest early; add the service worker only after the golden path works end to end. Test it by loading a fan page once, switching the phone to airplane mode and reloading.
+- Each participant gets a server-generated display name (e.g. "Neon Fox 42") on first join. It is returned as `playerLabel` and used on the leaderboard and the fan's result screen. Fans never type a name, so nothing offensive reaches the stage screen.
+- Keep Supabase service-role credentials and AI keys on the server. Never expose them through `NEXT_PUBLIC_*` variables or client bundles.
+- Collect no unnecessary personal information. Guest participation is the default.
+- A visit, a unique participant, a completed quiz, a reward, and a redemption are different metrics. Do not combine them into one number.
+- A redemption proves that a reward was claimed; it does not prove a purchase.
 
-**Separation of responsibilities:** AI proposes content; predefined application templates execute the game; deterministic backend logic calculates scores, determines reward eligibility, and validates redemptions. AI must never make authoritative reward or redemption decisions.
+## 10. Environment variables
 
-## 9. Business model: who pays and how STAGEPLAY makes money
+Maintain `.env.example` with names only, never real secret values:
 
-STAGEPLAY is **B2B**. Fans use the experience for free. Potential paying customers are festival/concert organizers, sponsors/brands, and experiential marketing agencies.
+```env
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+BOOTH_PIN=
+AI_API_KEY=
+AI_MODEL=
+```
 
-Potential revenue streams:
-1. **Per-campaign / per-activation fee:** a sponsor or organizer pays for a specific event activation.
-2. **Annual organizer licence:** recurring access for an organizer running multiple events or campaigns.
-3. **Agency / enterprise package:** an agency manages multiple brands, sponsors, and campaigns through one platform.
-4. **Custom services:** separately priced branded experiences, integrations, or advanced reporting.
+`AI_API_KEY` and `AI_MODEL` are optional for the MVP because fallback campaign content is required. `SUPABASE_SERVICE_ROLE_KEY` and `BOOTH_PIN` must be read only in server-side code.
 
-The source specification includes these **illustrative, unvalidated pricing hypotheses**:
-- Per activation: **€1,500–€3,500**.
-- Annual organizer licence: **€4,000–€10,000**.
-- Custom services: priced separately.
+## 11. Implementation order
 
-These are not confirmed prices, market benchmarks, or proven willingness-to-pay. Do not hard-code them into the product or present them as established market rates. The commercial case to demonstrate is that STAGEPLAY helps sponsors turn event partnerships into measurable participation and real-world activations.
+### First hour — Agent 1
 
-## 10. Metrics and reporting
+1. Scaffold the Next.js App Router + TypeScript + Tailwind app in the repository root.
+2. Install and configure Supabase, plus every library the other agents need, in one go, because only Agent 1 edits `package.json`: `npm i @supabase/supabase-js qrcode.react html5-qrcode zod`.
+3. Add `.env.example` and server/client Supabase helpers.
+4. Apply `0001_init.sql`, then `0002_display_name.sql`, to the Supabase project.
+5. Confirm `src/lib/types.ts` and `docs/API_CONTRACT.md` match the migrations.
+6. Add `src/lib/fallback-campaign.ts` (the prepared demo campaign: five questions, reward, sponsor) and `scripts/seed.ts` with an `npm run seed` script that wipes the demo data and recreates that campaign as `active`. The AI draft route returns the same fallback content when the provider fails.
+7. Implement the API skeleton and commit the shared contracts.
+8. Deploy to Vercel early, so phones can open the real URL.
+9. Tell all agents the contracts are frozen and parallel work can begin.
 
-Track and label these separately:
-- Campaign visits / QR scans.
-- Unique participants.
-- Activity starts and completions.
-- Completion rate.
-- Average score.
-- Rewards unlocked/claimed.
-- Verified rewards redeemed.
-- Redemption rate.
-- Participation over time.
+### Parallel build
 
-Never collapse these into one vague “engagement” number or represent estimates as actual measurements. A reward redemption proves a reward was claimed, not that a purchase took place.
+- Agent 2 builds the organizer flow and the analytics screen.
+- Agent 3 builds QR entry, the visit call and guest join.
+- Agent 4 builds the quiz and result flow (display name, reward QR saved in `localStorage`).
+- Agent 5 builds the stage display and leaderboard.
+- Agent 6 builds redemption.
+- Agent 1 completes API/business logic and integrates each slice.
 
-## 11. Long-term direction (not MVP scope)
+### Final integration
 
-The long-term ambition is to become reusable engagement infrastructure for live entertainment—not a company that makes festival quizzes. Potential future capabilities include more game templates, team competitions, artist-specific and personalized campaigns, multi-stage challenges, advanced analytics, CRM/POS integrations, agency templates, multi-event accounts, cross-festival audience engagement, and AI-assisted campaign optimization.
+Run the full journey on separate devices. Prioritize a working deployed demo over extra features. Use polling for leaderboard updates unless there is spare time to add Realtime safely. Test on phone data or a hotspot, not the venue Wi-Fi, and present on a hotspot.
 
-Build the MVP so the core campaign/event/sponsor model can be reused, but do not build speculative enterprise infrastructure before the golden path works.
+Feature freeze about 8 hours before the pitch. After the freeze, only bug fixes, demo data and the backup video.
 
-## 12. Demo acceptance test
+## 12. Minimum verification
 
-The MVP is only end-to-end when a tester can:
+Do not add a large test suite just for coverage. At minimum:
 
-1. Create a campaign as an organizer.
-2. Generate or select campaign content (with a fallback if AI is down).
-3. Activate the campaign and open its QR/link.
-4. Join as a fan without creating a full account.
-5. Complete the game and submit a valid result.
-6. See the leaderboard/participant metrics update.
-7. Unlock a unique reward.
-8. Redeem it through the staff interface.
-9. Try the same token again and see the duplicate rejected.
-10. See the recorded completion, reward, and redemption in campaign reporting.
+1. Add **one focused redemption test** proving that a valid token succeeds once and the same token is rejected on the second attempt.
+2. Manually smoke-test the complete organizer → QR → guest quiz → score → reward → redemption → analytics path.
+3. Run the TypeScript check and production build before calling the demo ready.
+4. Before each merge into `main`, Agent 1 runs the `stageplay-reviewer` subagent on the diff and fixes every BLOCKING finding.
 
-Test the complete journey on real phones and across separate devices. Prepare a backup campaign, QR, and test participants. Do not rely on live AI generation or unreliable network behavior for the only demo path.
+Do not claim a feature works unless the relevant check has actually passed. Report unfinished items plainly. At hand-in, the README gets a short table of what works and what does not.
 
-## 13. How Claude Code should work in this repository
+## 13. First-session instruction
 
-Treat this file as the **product source of truth**. Treat the existing repository, its package manifests, migrations, tests, and deployment configuration as the **technical source of truth**. If they conflict, do not silently overwrite working code: explain the conflict and propose the smallest safe change.
-
-Before substantial coding:
-1. Inspect the repository, current routes/components, dependencies, data model, migrations, and deployment setup.
-2. Summarize what already exists and what is missing against the golden path.
-3. Recommend the smallest architecture that fits the existing code.
-4. Identify shared domain models and API contracts before parallel work.
-5. Propose a prioritized, incremental implementation plan.
-
-While coding:
-- Build small, complete vertical slices rather than disconnected screens.
-- Preserve existing patterns and working functionality.
-- Avoid unnecessary dependencies, speculative abstractions, and broad rewrites.
-- Keep types, validation, error/loading/empty states, and permissions consistent.
-- Add or update tests for business-critical logic, especially scoring and redemption.
-- Run relevant tests, type checks, and builds after changes where available.
-- Keep secrets out of the repo; document required environment variables without adding real secret values.
-- Do not claim a feature works unless you have run an appropriate check. Clearly report what was tested and what remains unverified.
-- If a requirement is genuinely ambiguous and blocks a consequential decision, ask the team captain. Otherwise make the smallest reversible choice and document it.
-
-**Priority order:** end-to-end functionality → correct backend/business logic → consistent data contracts → mobile usability → clear UX → reliable live updates → visual polish.
-
-**Decision filter:** Does this help deliver the campaign-to-redemption journey, prove sponsor value, or reduce a real reliability risk? If not, defer it.
-
-## 14. Team coordination and hackathon focus
-
-The team captain owns product direction, scope, prioritization, integration, and the pitch. Developers own implementation decisions within those product constraints. Assign ownership for organizer/AI, fan flow, backend/data, and stage display/redemption/reporting as team size allows.
-
-Agree on schemas and API contracts early; integrate frequently; test on actual phones; keep one person responsible for end-to-end integration. Stop adding features when integration becomes the main risk.
-
-The HACKSTAGE 2026 judging weights in the project brief are: **Impact 30%, Functionality 25%, Originality 20%, Applicability 15%, Presentation 10%**. Impact and functionality account for 55%, so a working complete journey matters more than feature count.
-
----
-
-## Claude Code first-session instruction
-
-Read this `CLAUDE.md` and inspect the existing repository before changing code. Do not generate or rewrite the whole application blindly. First report: (1) the current stack and architecture, (2) what parts of the golden path already work, (3) the main missing pieces and integration risks, and (4) the smallest ordered plan to complete the MVP. Then implement incrementally, testing each vertical slice. Keep STAGEPLAY's product vision and non-negotiable backend rules intact.
+Do not inspect a nonexistent application architecture or spend time proposing alternative stacks. Start by scaffolding the fixed stack in the existing repository. Agent 1 must first implement and commit the migration, shared types, and API contract. Then the six agents work only in their assigned areas. Keep the scope to one complete quiz campaign and one verified reward redemption.
