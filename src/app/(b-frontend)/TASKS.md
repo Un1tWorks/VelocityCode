@@ -24,3 +24,6 @@ Start right away with mock data; switch to the real API at B8. Tick the box when
 - De cerut la A: portofelul de puncte, stocul și rezervarea trebuie ținute pe server, cu rezervare și ridicare atomice. Acum punctele stau în `localStorage` și pot fi modificate de oricine.
 - De aprobat de Luci: mai multe tipuri de joc, plus punctele și standurile, sunt în afara planului inițial.
 - De cerut la A pentru `/redeem`: PIN-ul trebuie verificat înaintea codului, chiar și când codul nu există (pagina folosește un cod inexistent ca să afle dacă PIN-ul e bun); o limită de încercări la PIN; răspunsul să spună și al cărui sponsor e premiul, altfel un stand poate valida premiul altuia.
+- 12 dec: B8 e făcut (pagina sponsorului, raport, formularul „Ce nu a mers?”), iar B9 e legat: campaniile cu id UUID merg pe server, restul pe date demo. Verificat în browser cu o bază de date de test locală, nu pe adresa publică și nici pe telefoane reale, deci rămân nebifate.
+- De știut pentru A: ramura schimbă și `src/app/manifest.ts`, `public/icons/*` și scoate `src/app/page.tsx` (prima pagină e acum în `(b-frontend)/page.tsx`).
+- De cerut la A: o rută pentru problemele sponsorului (problemă, gravitate, text, notă). Acum rămân în browser și se trimit prin copiere.
