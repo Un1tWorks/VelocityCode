@@ -39,7 +39,8 @@ export async function POST(request: Request) {
       );
     }
     if (pin.outcome === "wrong") {
-      return fail("INVALID_PIN", `PIN gresit. Mai ai ${pin.attemptsLeft} incercari.`, 401);
+      const left = pin.attemptsLeft === 1 ? "o incercare" : `${pin.attemptsLeft} incercari`;
+      return fail("INVALID_PIN", `PIN gresit. Mai ai ${left}.`, 401);
     }
 
     const token = TokenSchema.safeParse(body.data.token);

@@ -14,7 +14,8 @@ import { getSupabaseAdmin } from "@/lib/supabase-server";
  * function is missing or the call fails, an in-memory copy of the same rules
  * takes over (per server instance only) and the redeem flow keeps working.
  */
-export const PIN_MAX_FAILURES = 5;
+// 10, not 5: every booth phone on the demo hotspot shares one IP, so one count.
+export const PIN_MAX_FAILURES = 10;
 export const PIN_WINDOW_SECONDS = 15 * 60;
 export const PIN_LOCK_SECONDS = 5 * 60;
 
@@ -38,14 +39,17 @@ function pinMatches(pin: string, expected: string): boolean {
 
 /**
  * One key per client. On Vercel the first x-forwarded-for entry is the client IP set by
- * the platform. Stored as an HMAC keyed with BOOTH_PIN, so the table never holds an address.
+ * the platform (not spoofable there; under a plain `next start` it is). Stored as an HMAC,
+ * so the table never holds an address. Keyed with REWARD_TOKEN_SECRET, not the PIN, so a
+ * reader of the table cannot test PIN guesses offline against a known IP.
  */
-function clientKey(request: Request, secret: string): string {
+function clientKey(request: Request, pin: string): string {
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     request.headers.get("x-real-ip")?.trim() ||
     "local";
-  return createHmac("sha256", secret).update(ip).digest("hex").slice(0, 32);
+  const secret = process.env.REWARD_TOKEN_SECRET || pin;
+  return createHmac("sha256", secret).update(`booth-pin:${ip}`).digest("hex").slice(0, 32);
 }
 
 export interface MemoryState {
