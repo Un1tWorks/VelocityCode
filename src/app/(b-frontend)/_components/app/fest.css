@@ -1,0 +1,293 @@
+/* Contul de fan: poze de concert, lumină care cade de sus și peretele LED de pe site.
+   --a este culoarea luminii artistului, luată din poza lui. */
+.fan {
+  --r: 0.625rem; --edge-line: rgb(255 255 255 / 0.12); --panel: rgb(34 26 58 / 0.72);
+}
+.fan [style*="--a"] { --tint: color-mix(in oklab, var(--a) 50%, #fff); }
+.fest { --a: #6d4dff; position: relative; isolation: isolate; padding-bottom: 0; }
+/* Lumina de sus, ca pe scenă */
+.fest::before { content: ""; position: absolute; inset: 0 0 auto; z-index: -1; height: 30rem; background: radial-gradient(90% 100% at 50% 0, rgb(104 78 255 / 0.55), rgb(104 78 255 / 0.16) 48%, transparent 78%); }
+.fest main { flex: 1; padding-bottom: 2rem; }
+.fan .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fan .led { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; }
+.pad { padding-inline: var(--pad); }
+.fest section:not(.hero) { padding-top: 2.5rem; }
+.fest h2 { font: 600 1.25rem/1.25 var(--font-display); letter-spacing: -0.03em; }
+.fest h3 { font-size: 1.125rem; font-weight: 600; line-height: 1.3; }
+.fest .arena > h1 { padding-top: calc(env(safe-area-inset-top) + 1.5rem); font: 700 2rem/1.1 var(--font-display); letter-spacing: -0.04em; }
+.fest small { font-size: 0.9375rem; }
+.icon { width: 1.375rem; height: 1.375rem; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.line { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.line a { min-width: 2.75rem; color: var(--color-haze); font-size: 0.9375rem; font-weight: 500; padding-block: 0.75rem; text-align: right; }
+.line a:hover { color: #fff; }
+
+/* Bara de jos: marginea scenei. Joacă e butonul care iese din ea. */
+.tabs {
+  position: sticky; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr);
+  padding: 0.75rem 0 calc(env(safe-area-inset-bottom) + 0.625rem); background: #0b0912; box-shadow: 0 -1.5rem 2rem rgb(11 9 18 / 0.75);
+}
+.tabs a { position: relative; z-index: 1; display: grid; justify-items: center; align-content: end; gap: 0.375rem; min-height: 3.125rem; color: #b9b0c8; font-size: 0.8125rem; font-weight: 600; line-height: 1.2; transition: color 0.2s; }
+.tabs a:hover, .tabs a[aria-current] { color: #fff; }
+.tabs span { display: grid; place-items: center; transition: translate 0.25s var(--out), scale 0.25s var(--out); }
+.pixels { display: block; width: 1.5625rem; fill: currentColor; }
+.tabs a[aria-current] .pixels { fill: color-mix(in oklab, var(--c) 35%, #fff); filter: drop-shadow(0 0 0.5rem var(--c)); }
+.tabs a:active span { scale: 0.88; }
+/* Joacă: un buton de consolă, cu colțuri din pixeli */
+.tabs a:nth-of-type(3) span {
+  --p: 0.3125rem; width: 3.75rem; height: 3.5rem; margin-top: -1.875rem; background: linear-gradient(#ff5a45 calc(100% - 0.4375rem), #a82a1c 0); color: #1a0806;
+  clip-path: polygon(var(--p) 0, calc(100% - var(--p)) 0, calc(100% - var(--p)) var(--p), 100% var(--p), 100% calc(100% - var(--p)), calc(100% - var(--p)) calc(100% - var(--p)), calc(100% - var(--p)) 100%, var(--p) 100%, var(--p) calc(100% - var(--p)), 0 calc(100% - var(--p)), 0 var(--p), var(--p) var(--p));
+}
+.tabs a:nth-of-type(3) .pixels { width: 1.9375rem; margin-bottom: 0.4375rem; fill: currentColor; filter: none; }
+.tabs a:nth-of-type(3):active span { translate: 0 0.1875rem; }
+
+/* Poza mare --------------------------------------------------------------- */
+.hero { position: relative; display: flex; flex-direction: column; height: min(60svh, 34rem); min-height: 25rem; }
+/* Pe Acasă, cronometrul și butonul încap pe primul ecran */
+.home .hero { height: calc(100svh - 25.5rem); min-height: 17rem; }
+.hero-photo { position: absolute; inset: 0 0 -5rem; overflow: hidden; mask-image: linear-gradient(#000 46%, transparent 96%); }
+.hero-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(11 9 18 / 0.6), transparent 26%, transparent 44%, rgb(11 9 18 / 0.8) 82%); }
+.hero-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 0.75rem) var(--pad) 0; }
+.hero-text { position: relative; z-index: 1; margin-top: auto; padding: 5rem var(--pad) 0; pointer-events: none; text-shadow: 0 0 1.75rem rgb(11 9 18 / 0.75); }
+.hero-text a { pointer-events: auto; }
+.hero-text p { font-weight: 600; }
+.hero-text h1 { margin-top: 0.25rem; font: 700 clamp(2.375rem, 12vw, 3.5rem)/1.02 var(--font-display); letter-spacing: -0.045em; text-wrap: balance; }
+.ghost, .round { display: grid; place-items: center; min-height: 2.75rem; border: 1px solid rgb(255 255 255 / 0.22); border-radius: var(--r); background: rgb(11 9 18 / 0.5); backdrop-filter: blur(12px); font-weight: 600; cursor: pointer; transition: background-color 0.2s; }
+.ghost { padding-inline: 1rem; }
+.round { width: 2.75rem; border-radius: 50%; }
+:is(.ghost, .round):hover { background: rgb(11 9 18 / 0.8); }
+.save { display: grid; place-items: center; width: 3rem; height: 3rem; cursor: pointer; }
+.save svg { width: 2.375rem; overflow: visible; transition: scale 0.25s var(--out); }
+.save:hover svg { scale: 1.08; }
+.save:active svg { scale: 0.88; }
+.save path { fill: rgb(11 9 18 / 0.78); }
+.save rect { fill: rgb(255 255 255 / 0.13); transition: fill 0.12s; }
+.save rect[data-edge] { fill: #fff; }
+.save[aria-pressed="true"] svg { filter: drop-shadow(0 0 0.5rem rgb(255 60 70 / 0.75)); }
+.save[aria-pressed="true"] rect { fill: #ff4a3d; transition-delay: calc(var(--row) * 28ms); }
+.save[aria-pressed="true"] rect[data-edge] { fill: #ff7a5e; }
+.save[aria-pressed="true"] rect[data-shine] { fill: #fff; }
+.save .spark { opacity: 0; }
+
+.clock { position: relative; height: 10rem; margin-top: 0.5rem; mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent); }
+.start { position: relative; padding-top: 0.5rem; }
+.start > p { margin-bottom: 1rem; color: var(--color-haze); font-size: 1.0625rem; }
+.start > p a { color: #fff; text-decoration: underline; text-underline-offset: 0.25em; }
+.artist .start { padding-top: 0.875rem; }
+.fan .btn { border-radius: var(--r); box-shadow: inset 0 1px rgb(255 255 255 / 0.28), 0 0.75rem 2.25rem -0.75rem rgb(255 90 69 / 0.65); }
+
+/* Cine cântă */
+.reel { display: flex; gap: 0.75rem; margin-top: 0.75rem; padding: 0.25rem var(--pad) 0.5rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: var(--pad); scrollbar-width: none; }
+.reel > a { position: relative; flex: none; width: 10.5rem; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--r); scroll-snap-align: start; }
+.reel > a::after, .show a::after, .stamps a::after, .picker a::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgb(11 9 18 / 0.92)); }
+.reel > a > span { position: absolute; z-index: 1; inset: auto 0.875rem 0.875rem; }
+.reel b, .show b { display: block; font: 600 1.0625rem/1.2 var(--font-display); letter-spacing: -0.03em; }
+.reel small { display: block; margin-top: 0.25rem; color: #ded7e8; font-size: 0.875rem; line-height: 1.3; }
+.reel [data-past] img { filter: grayscale(0.8) brightness(0.6); }
+.reel span > i { display: block; height: 3px; margin-top: 0.625rem; border-radius: 2px; background: rgb(255 255 255 / 0.25); overflow: hidden; }
+.reel span > i > i { display: block; height: 100%; background: var(--tint); }
+.fest a img { transition: scale 0.8s var(--out); }
+.fest a:hover img { scale: 1.04; }
+
+.show { display: grid; gap: 0.75rem; margin-top: 1rem; }
+.show a { position: relative; height: 11.5rem; overflow: hidden; border-radius: var(--r); }
+.show a > span { position: absolute; z-index: 1; inset: auto 1rem 0.875rem; }
+.show small { color: #ded7e8; }
+
+/* Bătălia brandurilor */
+.battle-ask { margin-top: 0.25rem; font-size: 1.125rem; }
+.battle-wall { position: relative; height: 10.5rem; margin-top: 0.875rem; }
+.battle-wall[data-photo] { height: 15rem; }
+.battle-wall > span { position: absolute; left: 25%; inset-block: 1rem; translate: -50% 0; }
+.battle-wall > span[data-side="right"] { left: 75%; }
+.battle-wall img { width: auto; height: 100%; max-width: none; rotate: -4deg; filter: drop-shadow(0 0.75rem 1.25rem rgb(0 0 0 / 0.7)); transition: rotate 0.3s var(--out), scale 0.3s var(--out); }
+.battle-wall [data-side="right"] img { rotate: 4deg; }
+.battle-wall [data-mine] img { rotate: 0deg; scale: 1.06; }
+.battle-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.625rem; }
+.battle-sides button { display: grid; align-content: start; padding: 0.75rem 0.875rem 0.8125rem; border-radius: var(--r); background: #1b1629; text-align: left; cursor: pointer; transition: background-color 0.2s, color 0.2s, scale 0.15s; }
+.battle-sides button:hover { background: #272039; }
+.battle-sides button:active { scale: 0.98; }
+.battle-sides b { color: var(--c); font: 700 1.75rem/1.15 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.battle-sides span { margin-top: 0.125rem; font-weight: 600; line-height: 1.25; }
+.battle-sides small { margin-top: 0.375rem; font-size: 0.9375rem; text-decoration: underline; text-decoration-color: rgb(245 240 247 / 0.4); text-underline-offset: 0.25em; }
+.battle-sides button[aria-pressed="true"] { background: var(--c); color: var(--color-ink); }
+.battle-sides [aria-pressed="true"] b { color: inherit; }
+.battle-sides [aria-pressed="true"] small { font-weight: 600; text-decoration: none; }
+.battle > p:last-child { margin-top: 0.75rem; color: var(--color-haze); }
+.battle > p a { display: inline-block; padding-block: 0.625rem; color: var(--color-chalk); font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; }
+
+.lead { margin-top: 1rem; }
+.lead > div { position: relative; height: 12rem; margin-bottom: 0.875rem; overflow: hidden; border-radius: var(--r); }
+.lead h3 { font-size: 1.25rem; }
+.fest time { color: var(--color-haze); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+:is(.lead, .news) p { margin-top: 0.1875rem; color: var(--color-haze); }
+.news { margin-top: 1.25rem; }
+.news li { display: flex; justify-content: space-between; gap: 1rem; padding-block: 1rem; border-top: 1px solid var(--edge-line); }
+.news li > span { position: relative; flex: none; width: 5rem; height: 5rem; overflow: hidden; border-radius: var(--r); }
+
+/* Programul -------------------------------------------------------------- */
+.segments { display: grid; grid-template-columns: repeat(3, 1fr); margin: 1.25rem var(--pad) 0; padding: 0.25rem; border: 1px solid var(--edge-line); border-radius: calc(var(--r) + 0.25rem); background: rgb(11 9 18 / 0.45); }
+.segments button { min-height: 2.75rem; border-radius: var(--r); color: var(--color-haze); font-weight: 600; cursor: pointer; transition: background-color 0.2s, color 0.2s; }
+.segments button:hover { color: #fff; }
+.segments button[aria-pressed="true"] { background: rgb(255 255 255 / 0.15); color: #fff; box-shadow: inset 0 1px rgb(255 255 255 / 0.12); }
+.plan-note > div { margin: 1rem var(--pad) 0; padding: 0.75rem 1rem; border: 1px solid rgb(255 190 70 / 0.45); border-radius: var(--r); background: rgb(255 170 40 / 0.14); color: #ffe2ad; font-size: 0.9375rem; }
+.plan-note ul { margin-top: 0.375rem; }
+.plan-note li { display: flex; gap: 0.3125rem; padding-block: 0.125rem; }
+.plan-note li span { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Seara pe perete: două scene despărțite pe diagonală, sub ele tot programul */
+.fest .plan .eve { padding: 0; }
+.eve { position: relative; }
+.eve-photos { position: relative; height: clamp(19rem, 46svh, 25rem); overflow: hidden; }
+.eve-photos > a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(11 9 18 / 0.82), transparent 34%, transparent 52%, rgb(11 9 18 / 0.86)); pointer-events: none; }
+.eve-photos > a { position: absolute; inset-block: 0; overflow: hidden; transition: width 0.7s var(--out); }
+.eve-photos > a[data-stage="mare"] { left: 0; width: calc(var(--cut) + 1.625rem); clip-path: polygon(0 0, 100% 0, calc(100% - 3.5rem) 100%, 0 100%); }
+.eve-photos > a[data-stage="dig"] { right: 0; width: calc(100% - var(--cut) + 1.625rem); clip-path: polygon(3.5rem 0, 100% 0, 100% 100%, 0 100%); }
+.eve-photos img { transition: filter 0.6s, scale 0.8s var(--out); }
+.eve-photos > a:not([data-live]) img { filter: grayscale(0.85) brightness(0.42); }
+.eve-photos span { position: absolute; z-index: 1; inset: auto var(--pad) 0.875rem; }
+.eve-photos [data-stage="mare"] span { right: 3.25rem; }
+.eve-photos [data-stage="dig"] span { left: 1rem; text-align: right; }
+.eve-photos b { display: block; margin-block: 0.125rem; font: 700 1.5rem/1.05 var(--font-display); letter-spacing: -0.055em; text-shadow: 0 0 1.25rem rgb(11 9 18 / 0.9); }
+.eve-photos > a:not([data-live]) b { font-size: 1.0625rem; }
+.eve-photos small { display: block; color: #efe9f5; font-size: 0.875rem; line-height: 1.3; text-shadow: 0 0 0.75rem #0b0912; }
+.eve-top { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; align-items: flex-start; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 1.25rem) var(--pad) 0; pointer-events: none; }
+.eve-top h1 { font: 700 1.5rem/1.1 var(--font-display); letter-spacing: -0.05em; }
+.eve-top p { font-size: 0.9375rem; font-weight: 600; line-height: 1; text-align: right; }
+.eve-top b { display: block; margin-top: 0.25rem; font: 700 2.875rem/1 var(--font-display); letter-spacing: -0.075em; font-variant-numeric: tabular-nums; }
+.eve-wall { position: relative; height: 7.5rem; margin-top: 0.25rem; touch-action: pan-y; }
+.eve-wall input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.eve-wall:has(:focus-visible) { outline: 3px solid #fff; outline-offset: -3px; }
+.eve-hours { position: relative; height: 1.5rem; color: var(--color-haze); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.eve-hours span { position: absolute; translate: -50% 0; }
+.eve-hint { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; color: #ded7e8; font-size: 0.9375rem; }
+
+/* Afișul: scena mare vine din stânga, scena Dig din dreapta */
+.desk { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); height: 6.5rem; margin-top: 1rem; }
+.desk .led { position: absolute; inset: 0; }
+.desk button { position: relative; display: grid; align-content: start; justify-items: center; padding: 0.75rem 0.25rem 0; text-align: center; cursor: pointer; }
+.desk b { display: block; color: #b9b0c8; font: 700 1.1875rem/1.1 var(--font-display); letter-spacing: -0.05em; transition: color 0.2s, scale 0.3s var(--out); }
+.desk small { display: block; margin-top: 0.1875rem; color: #b9b0c8; font-size: 0.8125rem; line-height: 1.3; white-space: nowrap; }
+.desk [aria-pressed="true"] b { color: #fff; scale: 1.1; }
+.desk [aria-pressed="true"] :is(b, small) { text-shadow: 0 0 0.375rem #0b0912, 0 0 0.75rem #0b0912; }
+.desk [aria-pressed="true"] small { color: #fff; }
+.desk button:active b { scale: 0.96; }
+.bill { display: grid; gap: 0.75rem; padding-top: 1rem; }
+.bill li { position: relative; height: 11.5rem; margin-right: 2.75rem; overflow: hidden; border-radius: 0 1rem 1rem 0; }
+.bill li[data-stage="dig"] { margin: 0 0 0 2.75rem; border-radius: 1rem 0 0 1rem; }
+.bill li[data-size="live"] { height: 19rem; box-shadow: 0 0 3.5rem -0.75rem var(--a); }
+.bill li[data-size="big"] { height: 15rem; }
+.bill li[data-size="past"] { height: 6.25rem; }
+.bill li > a:first-child { position: absolute; inset: 0; }
+.bill li > a:first-child::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(11 9 18 / 0.5), transparent 40%, rgb(11 9 18 / 0.9)); }
+.bill [data-size="past"] img { filter: grayscale(1) brightness(0.5); }
+.fest .bill time { position: absolute; z-index: 1; top: 0.875rem; left: var(--pad); color: #fff; font: 700 1.375rem/1 var(--font-display); letter-spacing: -0.05em; text-shadow: 0 0 1rem rgb(11 9 18 / 0.8); }
+.bill li > a > span { position: absolute; z-index: 1; inset: auto 1rem 0.875rem var(--pad); }
+.bill span b { display: block; font: 700 1.75rem/1 var(--font-display); letter-spacing: -0.065em; text-wrap: balance; }
+.bill span small { display: block; margin-top: 0.375rem; color: #efe9f5; }
+.bill [data-size="live"] span b { font-size: clamp(2.5rem, 13vw, 3.25rem); }
+.bill li[data-size="live"] > a > span { bottom: 4.5rem; }
+.bill [data-size="big"] span b { font-size: clamp(2rem, 10.5vw, 2.75rem); }
+.bill li[data-size="past"] time { top: 0.75rem; color: #cfc7dc; font: 600 0.9375rem/1.2 var(--font-body, inherit); letter-spacing: 0; }
+.bill [data-size="past"] span b { font-size: 1.25rem; }
+.bill [data-size="past"] span small { margin-top: 0.125rem; font-size: 0.875rem; }
+.bill li > a > i { position: absolute; z-index: 1; inset: auto 0 0; height: 3.75rem; }
+.bill .save { position: absolute; z-index: 2; top: 0.5rem; right: 0.625rem; }
+.bill-where { position: absolute; z-index: 2; top: 0.625rem; right: 4.25rem; display: grid; align-items: center; min-height: 2.75rem; font-size: 0.9375rem; font-weight: 600; text-shadow: 0 0 0.75rem #0b0912; }
+[data-size="past"] .bill-where { right: 1rem; }
+
+/* Artistul --------------------------------------------------------------- */
+.know { margin-top: 0.5rem; }
+.know li { padding-block: 0.875rem; border-bottom: 1px solid var(--edge-line); font-size: 1.125rem; }
+.know li:last-child { border: 0; }
+.encore { display: grid; gap: 0.5rem; margin: 1rem 0 0.75rem; }
+.encore button { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3.5rem; padding: 0.625rem 1rem; overflow: hidden; border: 1px solid var(--edge-line); border-radius: var(--r); background: var(--panel); font-size: 1.0625rem; font-weight: 600; text-align: left; cursor: pointer; }
+/* Voturile se aprind ca LED-urile */
+.encore button::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: linear-gradient(90deg, #684eff, #c2448f); opacity: 0.5; transition: width 0.7s var(--out); mask: linear-gradient(90deg, #000 70%, transparent 0) 0 0 / 7px 7px, linear-gradient(#000 70%, transparent 0) 0 0 / 7px 7px; mask-composite: intersect; }
+.encore button > * { position: relative; text-shadow: 0 0 0.5rem #0b0912, 0 0 0.25rem #0b0912; }
+.encore button:hover { border-color: rgb(255 255 255 / 0.3); }
+.encore button[aria-pressed="true"] { border-color: #fff; }
+
+/* Joacă ------------------------------------------------------------------ */
+/* Drop, cu jocul pornit în spate */
+.arena-drop { position: relative; display: flex; align-items: flex-end; height: 27rem; margin: 1.25rem 0.75rem 0; overflow: hidden; border: 1px solid var(--edge-line); border-radius: 1rem; }
+.arena-drop > span { position: relative; z-index: 1; width: 100%; padding: 3rem 1.125rem 1.125rem; background: linear-gradient(transparent, rgb(11 9 18 / 0.94) 38%); }
+.arena-drop b { display: block; font: 700 3.25rem/1 var(--font-display); letter-spacing: -0.06em; }
+.arena-drop small { display: block; margin: 0.375rem 0 1rem; color: #ded7e8; font-size: 1.0625rem; }
+.arena-drop i { display: grid; place-items: center; min-height: 3.5rem; border-radius: var(--r); background: var(--color-flare); color: var(--color-ink); font-size: 1.125rem; font-style: normal; font-weight: 700; }
+.picker { display: flex; gap: 0.75rem; margin-top: 0.75rem; padding: 0.25rem var(--pad) 0.5rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: var(--pad); scrollbar-width: none; }
+.picker a { position: relative; flex: none; width: 9.5rem; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--r); scroll-snap-align: start; }
+.picker b { position: absolute; z-index: 1; inset: auto 0.875rem 0.875rem; font: 600 1.0625rem/1.15 var(--font-display); letter-spacing: -0.03em; }
+.picker a:not([aria-current]) img { filter: brightness(0.62); }
+.picker a[aria-current] { box-shadow: 0 0 0 2px #fff, 0 0 2rem color-mix(in srgb, var(--a) 55%, transparent); }
+.fest .arena-go { padding-top: 1.25rem; }
+.arena-go p { margin-bottom: 1rem; color: #ded7e8; }
+.board { margin: 0.75rem 0; }
+.board li { display: grid; grid-template-columns: 2rem 1fr auto 3rem; gap: 0.5rem; align-items: center; min-height: 3rem; border-bottom: 1px solid var(--edge-line); font-variant-numeric: tabular-nums; }
+.board li > b { font: 600 0.9375rem var(--font-display); color: var(--color-haze); }
+.board li:nth-child(-n + 3) > b { color: #fff; }
+.board li > span:nth-child(2) { font-weight: 600; }
+.board li > span:last-child { color: var(--color-haze); text-align: right; }
+.board li[data-me] { margin-inline: -0.75rem; padding-inline: 0.75rem; border: 1px solid rgb(150 128 255 / 0.7); border-radius: var(--r); background: rgb(109 77 255 / 0.34); }
+.board li[data-me] > :is(b, span:last-child) { color: #fff; }
+.board li[data-gap] { margin-top: 0.75rem; }
+
+/* Eu --------------------------------------------------------------------- */
+.me-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.75rem; padding-top: 1.25rem; }
+.me-facts dt { color: var(--color-haze); font-size: 0.875rem; }
+.me-facts dd { font: 700 1.25rem/1.25 var(--font-display); letter-spacing: -0.04em; }
+.coupon { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 7.5rem; margin-top: 0.875rem; overflow: hidden; border: 1px solid var(--edge-line); border-radius: 1rem; }
+.coupon > img { z-index: -2; }
+.coupon::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(11 9 18 / 0.86), rgb(11 9 18 / 0.6)); }
+.coupon > div { padding: 1.125rem; }
+.coupon > .coupon-qr { display: grid; place-items: center; padding: 0.75rem; border-left: 2px dashed rgb(255 255 255 / 0.4); }
+.coupon svg { display: block; width: 100%; height: auto; border-radius: 0.375rem; }
+.coupon h3 { font: 600 1.1875rem/1.2 var(--font-display); letter-spacing: -0.03em; }
+.coupon p { margin-block: 0.375rem 0.625rem; }
+.coupon small { color: #ded7e8; }
+.me section .dim { margin-top: 0.375rem; }
+.stamps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.625rem; margin-top: 1rem; }
+.stamps a { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; border: 1px solid var(--edge-line); border-radius: var(--r); }
+.stamps b { position: absolute; z-index: 1; inset: auto 0.625rem 0.625rem; font: 600 0.8125rem/1.2 var(--font-display); letter-spacing: -0.03em; }
+.stamps li:not([data-on]) img { filter: grayscale(1) brightness(0.32); }
+.stamps li:not([data-on]) b { color: var(--color-haze); }
+.me-more { display: flex; flex-direction: column; align-items: flex-start; }
+.sheet-foot button + button { margin-top: 0.5rem; background: #e4daef; color: var(--color-ink); }
+
+/* Selfie ----------------------------------------------------------------- */
+.selfie-frame { position: relative; width: 100%; max-height: calc(100svh - 20rem); min-height: 16rem; aspect-ratio: 4 / 5; overflow: hidden; background: #0b0912; }
+.selfie-frame > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.selfie-frame > .round { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 0.875rem); left: var(--pad); }
+.selfie-live[hidden] { display: none; }
+.selfie-shot { position: absolute; inset: 0 0 16%; overflow: hidden; }
+.selfie-shot::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, #0b0912); }
+.selfie-wall { position: absolute; inset: 84% 0 0; }
+.selfie-live > div:last-child { position: absolute; z-index: 1; inset: auto var(--pad) 18.5%; }
+.selfie-live b { display: block; font: 700 clamp(1.75rem, 10vw, 2.625rem)/1 var(--font-display); letter-spacing: -0.065em; }
+.selfie-live small { display: block; margin-top: 0.375rem; font-weight: 600; }
+/* Colțurile vizorului */
+.selfie-aim { position: absolute; z-index: 2; inset: 17% 14% 38%; background: linear-gradient(#fff, #fff) 0 0 / 1.75rem 3px, linear-gradient(#fff, #fff) 0 0 / 3px 1.75rem, linear-gradient(#fff, #fff) 100% 0 / 1.75rem 3px, linear-gradient(#fff, #fff) 100% 0 / 3px 1.75rem, linear-gradient(#fff, #fff) 0 100% / 1.75rem 3px, linear-gradient(#fff, #fff) 0 100% / 3px 1.75rem, linear-gradient(#fff, #fff) 100% 100% / 1.75rem 3px, linear-gradient(#fff, #fff) 100% 100% / 3px 1.75rem; background-repeat: no-repeat; pointer-events: none; }
+.selfie-who { display: flex; gap: 0.5rem; padding: 0.875rem var(--pad) 0.25rem; overflow-x: auto; scrollbar-width: none; }
+.selfie-who button { position: relative; flex: 1 0 3.25rem; height: 3.75rem; overflow: hidden; border-radius: 0.5rem; cursor: pointer; }
+.selfie-who button:not([aria-pressed="true"]) img { filter: brightness(0.55); }
+.selfie-who button[aria-pressed="true"] { box-shadow: 0 0 0 2px #0b0912, 0 0 0 4px #fff, 0 0 1.5rem var(--a); }
+.selfie-do { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; padding: 0.75rem var(--pad) 0; }
+.selfie-do > * { position: relative; display: grid; justify-items: center; gap: 0.375rem; min-width: 4.5rem; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.selfie-do input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.selfie-do > :focus-within { outline: 3px solid #fff; outline-offset: 4px; border-radius: 0.5rem; }
+.selfie-do .icon { width: 1.75rem; height: 1.75rem; margin-block: 0.5rem; }
+.selfie-do > :disabled { color: #8d849c; cursor: default; }
+.shutter { width: 5rem; }
+.shutter circle { fill: var(--color-flare); transition: r 0.15s; }
+.shutter circle:first-child { fill: none; stroke: #fff; stroke-width: 5; stroke-dasharray: 5 2.12; }
+.selfie-do > :active .shutter circle:last-child { r: 27px; }
+.selfie-note { padding: 0.875rem var(--pad) 0; color: var(--color-haze); font-size: 0.9375rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-photo img { animation: settle 1.4s var(--out); }
+  .eve-photos img { animation: settle 0.9s var(--out); }
+  .save[data-hit] svg { animation: thump 0.55s var(--out); }
+  .save[data-hit] .spark { animation: spark 0.6s 0.2s ease-out; }
+  @keyframes thump { 30% { scale: 0.82; } 60% { scale: 1.22; } }
+  @keyframes spark { from { opacity: 1; } 60% { opacity: 1; } to { opacity: 0; translate: var(--x) var(--y); } }
+  @keyframes settle { from { scale: 1.12; } }
+}
+@media (prefers-reduced-motion: reduce) { .fest * { transition: none !important; } }

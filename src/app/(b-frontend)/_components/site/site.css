@@ -1,0 +1,192 @@
+/* Totul este sub .site, ca să nu afecteze celelalte ecrane ale aplicației. */
+.site {
+  --edge: clamp(1rem, 2.6vw, 2.25rem);
+  --dock: 3.5rem;
+  --bar-top: calc(env(safe-area-inset-top) + 0.625rem);
+  --bar-w: 6rem;
+  --push: cubic-bezier(0.76, 0, 0.2, 1);
+  position: relative; color: var(--color-chalk); font-family: var(--font-body); color-scheme: dark;
+}
+.site :focus-visible { outline: 2px solid var(--color-chalk); outline-offset: 3px; }
+.site ::selection { background: var(--color-flare); color: var(--color-ink); }
+
+/* Push-down: pagina se micșorează, coboară și descoperă cardurile --------- */
+
+/* Scroll-ul rămâne cel nativ: 12rem de cursă, scena stă lipită de ecran. */
+.runway { height: calc(100svh + 12rem); }
+.scene {
+  --pad: clamp(1rem, 3.4vw, 3.25rem);
+  --gap: clamp(0.625rem, 1.6vw, 1.75rem);
+  --deck-h: 70svh;
+  --mini: 0.8;
+  position: sticky; top: 0; height: 100svh; overflow: hidden; background: #ddd3ee;
+}
+.page {
+  position: absolute; inset: 0; z-index: 2; overflow: hidden; transform-origin: 50% 0;
+  background: var(--color-night); transition: transform 1.1s var(--push), border-radius 1.1s var(--push);
+}
+.scene[data-view="roles"] .page {
+  transform: translateY(calc(var(--pad) + var(--deck-h) + var(--gap))) scale(var(--mini)); border-radius: 0.75rem;
+}
+.page-back { position: absolute; inset: 0; z-index: 5; cursor: pointer; }
+
+.deck {
+  position: absolute; inset: var(--pad) var(--pad) auto; height: var(--deck-h);
+  display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: var(--gap);
+}
+.role {
+  --set: #cf3522; --on: #fff;
+  position: relative; min-height: 0; overflow: hidden; border-radius: 0.375rem;
+  background: var(--set); color: var(--on); container-type: inline-size;
+  transform: translateY(-115%); transition: transform 0.6s var(--push);
+}
+.role[data-id="organizer"] { --set: #4a3bb0; }
+.role[data-id="sponsor"] { --set: #e2a55c; --on: #2a1400; }
+.scene[data-view="roles"] .role { transform: none; transition: transform 1s var(--out) calc(0.3s + var(--i) * 0.08s); }
+.role-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 0.9s var(--out); }
+.role:hover .role-scene { scale: 1.06; }
+.role::after { content: ""; position: absolute; inset: 62% 0 0; background: linear-gradient(transparent, var(--set) 78%); }
+.role h2, .role p { position: absolute; z-index: 1; left: 7cqw; right: 7cqw; }
+.role h2 { top: 7cqw; font: 700 min(10.6cqw, 2.5rem)/1.1 var(--font-display); letter-spacing: -0.04em; }
+.role p { bottom: 7cqw; font-size: clamp(0.8125rem, 6cqw, 1.1875rem); font-weight: 600; line-height: 1.3; text-wrap: balance; }
+
+/* Săgeata apare doar pe cardurile care duc undeva. */
+.role-go {
+  position: absolute; z-index: 1; top: 1rem; right: 1rem; width: 2.75rem; height: 2.75rem; padding: 0.6875rem; border-radius: 0.375rem;
+  background: var(--on); fill: none; stroke: var(--set); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round;
+}
+.role-go path { transition: translate 0.35s var(--out); }
+.role:hover .role-go path { translate: 2px 0; }
+@media (max-width: 899px) {
+  .role[data-id="fan"] { grid-column: 1 / -1; }
+  .role[data-id="fan"] h2, .role[data-id="fan"] p { left: 1rem; right: 4.5rem; }
+  .role[data-id="fan"] h2 { top: 1rem; font-size: 1.75rem; }
+  .role[data-id="fan"] p { bottom: 1rem; right: 1rem; font-size: 1.0625rem; }
+}
+
+@media (min-width: 900px) {
+  .scene { --deck-h: 66svh; --mini: calc((100vw - 2 * var(--pad)) / 100vw); }
+  .deck { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* Navigație ------------------------------------------------------------- */
+
+.topbar {
+  position: absolute; inset: 0 0 auto; z-index: 20;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding: var(--bar-top) var(--edge) 0;
+}
+.toplink { justify-self: start; padding-block: 0.75rem; font-size: 0.9375rem; font-weight: 500; }
+.toplink-end { justify-self: end; }
+.toplink:hover { text-decoration: underline; text-underline-offset: 0.35em; }
+.logo { width: var(--bar-w); cursor: pointer; }
+.logo-svg { display: block; width: 100%; }
+
+.scrim {
+  position: fixed; inset: 0; z-index: 30; background: rgb(48 14 40 / 0.66);
+  opacity: 0; pointer-events: none; transition: opacity 0.5s var(--out);
+}
+.scrim[data-open="true"] { opacity: 1; pointer-events: auto; }
+
+.dock {
+  position: fixed; z-index: 25; display: flex; gap: 0.375rem;
+  right: calc(env(safe-area-inset-right) + var(--edge)); bottom: calc(env(safe-area-inset-bottom) + var(--edge));
+  transition: opacity 0.25s, transform 0.5s var(--out);
+}
+.dock[data-hidden="true"] { opacity: 0; transform: translateY(1.5rem); pointer-events: none; }
+.dock-cta, .dock-menu { height: var(--dock); border-radius: 0.375rem; transition: background-color 0.2s; }
+.dock-cta { display: grid; place-items: center; padding-inline: 1.5rem; background: var(--color-chalk); color: var(--color-ink); font-weight: 600; cursor: pointer; }
+.dock-cta:hover { background: #fff; }
+.dock-menu { position: relative; width: var(--dock); background: var(--color-flare); cursor: pointer; }
+.dock-menu:hover { background: #ff7461; }
+.dock-menu i { position: absolute; left: 1.125rem; height: 2px; width: 1.25rem; background: var(--color-ink); transition: width 0.35s var(--out); }
+.dock-menu i:first-child { top: 1.4375rem; }
+.dock-menu i:last-child { bottom: 1.4375rem; width: 0.75rem; }
+.dock-menu:hover i:last-child { width: 1.25rem; }
+
+/* Panoul crește din butonul de meniu: colțul din dreapta jos rămâne fix. */
+.menu {
+  position: fixed; z-index: 40; overflow: hidden;
+  right: calc(env(safe-area-inset-right) + var(--edge)); bottom: calc(env(safe-area-inset-bottom) + var(--edge));
+  width: min(23rem, calc(100vw - 2 * var(--edge)));
+  max-height: calc(100dvh - 2 * var(--edge)); overflow-y: auto;
+  padding: 1.75rem 1.75rem 1.125rem; border-radius: 0.375rem;
+  background: var(--color-flare); color: var(--color-ink);
+  clip-path: inset(calc(100% - var(--dock)) 0 0 calc(100% - var(--dock)) round 0.375rem);
+  visibility: hidden;
+  transition: clip-path 0.5s var(--out), visibility 0s 0.5s;
+}
+.menu[data-open="true"] { clip-path: inset(0 round 0.375rem); visibility: visible; transition: clip-path 0.75s var(--out), visibility 0s; }
+.menu li { overflow: hidden; }
+.menu li button {
+  display: block; width: 100%; text-align: left; cursor: pointer; padding-block: 0.5rem; font: 600 clamp(1.25rem, 5.6vw, 1.5rem)/1.25 var(--font-display); letter-spacing: -0.02em;
+  transform: translateY(110%); transition: transform 0.3s var(--out);
+}
+.menu[data-open="true"] li button { transform: none; transition: transform 0.7s var(--out) calc(0.12s + var(--i) * 0.05s); }
+.menu li button:hover, .menu a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+.menu :focus-visible { outline-color: var(--color-ink); outline-offset: -2px; }
+.menu-foot { display: flex; gap: 1.5rem; margin-top: 2.5rem; padding-right: var(--dock); font-weight: 600; }
+.menu-foot a { padding-block: 0.625rem; }
+.menu-close { position: absolute; right: 0; bottom: 0; width: var(--dock); height: var(--dock); cursor: pointer; }
+.menu-close i { position: absolute; left: 1.125rem; top: calc(50% - 1px); width: 1.25rem; height: 2px; background: currentColor; }
+
+/* Hero ------------------------------------------------------------------ */
+
+.hero { position: relative; isolation: isolate; overflow: hidden; height: 100%; }
+.led { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+
+.hero-copy { position: relative; z-index: 2; padding: calc(env(safe-area-inset-top) + 6.5rem) var(--edge) 0; }
+.hero h1 { font: 700 clamp(1.875rem, 9vw, 2.75rem)/1.08 var(--font-display); letter-spacing: -0.035em; text-wrap: balance; }
+.hero p { margin-top: 1rem; max-width: 34ch; color: var(--color-haze); font-size: 1rem; line-height: 1.5; text-wrap: pretty; }
+
+/* Geometria vine din randare: totul se măsoară în lățimi de telefon (--pw). */
+.rig {
+  --pw: min(62vw, 17rem);
+  position: absolute; z-index: 1; left: 50%; top: 19.25rem; width: var(--pw); height: calc(var(--pw) * 2.056);
+  margin-left: calc(var(--pw) * -0.5); rotate: -5deg; transform-origin: 50% 60%;
+}
+.hand {
+  position: absolute; max-width: none; pointer-events: none;
+  will-change: transform; /* strat propriu: ecranul telefonului nu redesenează mâna */
+  width: calc(var(--pw) * 4.755); height: auto; left: calc(var(--pw) * -1.178); top: calc(var(--pw) * -0.58);
+}
+.phone {
+  position: absolute; inset: calc(var(--pw) * -0.006); container-type: inline-size; will-change: transform;
+  border-radius: calc(var(--pw) * 0.158); background: #07060b;
+  box-shadow: inset 0 0 0 calc(var(--pw) * 0.007) #8d8799, inset 0 0 0 calc(var(--pw) * 0.014) #2b2733;
+}
+
+@media (min-width: 900px) {
+  .site { --bar-top: 1rem; --bar-w: 7.75rem; }
+  /* Umbră sub bară, ca logo-ul colorat să nu se piardă în peretele LED. */
+  .topbar::before { content: ""; position: absolute; inset: 0 0 -2.5rem; z-index: -1; pointer-events: none; background: linear-gradient(rgb(11 9 18 / 0.9) 45%, transparent); }
+  .hero-copy { position: absolute; left: 0; bottom: clamp(2.25rem, 9vh, 6rem); width: min(52vw, 50rem); padding: 0 var(--edge); }
+  .hero h1 { font-size: clamp(2.75rem, 5.1vw, 5.25rem); line-height: 1.02; }
+  .hero p { margin-top: 1.5rem; font-size: 1.1875rem; max-width: 38ch; }
+  .rig { --pw: min(25vw, 39svh); left: 69%; top: 11svh; }
+}
+
+@media (min-width: 900px) and (max-height: 640px) { .hero h1 { font-size: 2.75rem; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .rig { animation: lift 1.3s var(--out) both; }
+  @keyframes lift { from { transform: translateY(22%) rotate(7deg); } }
+}
+
+/* Aplicația de pe telefon: capturi reale din /app. Unitățile cqw scalează bara de sus odată cu telefonul. */
+
+.app {
+  position: absolute; inset: 2.6cqw; overflow: hidden; border-radius: 13.4cqw;
+  background: #120e1f; color: var(--color-chalk); line-height: 1.3;
+}
+.app-in, .screen { position: absolute; inset: 0; }
+.app-status { position: absolute; inset: 0 0 auto; z-index: 3; display: flex; justify-content: space-between; align-items: center; padding: 3.4cqw 7cqw; font-size: 3.7cqw; font-weight: 600; }
+.island { width: 25cqw; height: 7cqw; border-radius: 4cqw; background: #000; }
+
+.screen { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; transition: transform 0.7s var(--out), opacity 0.35s; }
+.screen[data-state="next"] { transform: translateX(100%); opacity: 0; }
+.screen[data-state="past"] { transform: translateX(-30%); opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .menu, .menu li button, .menu[data-open="true"], .menu[data-open="true"] li button, .scrim, .screen, .page, .dock, .role, .scene[data-view="roles"] .role, .role-scene { transition: none; }
+}
