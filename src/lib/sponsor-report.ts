@@ -21,13 +21,28 @@ export const SIMULATION_NOTE = "Cifrele provin dintr-o simulare, nu dintr-un eve
 
 const NUMBER = /\d+(?:[.,]\d+)*/g;
 /**
- * Numbers written in words (Romanian, with or without diacritics). Only "zero" can be allowed,
- * when a stats value is 0. Ambiguous words ("un", "noua", "opt", "mie") are left out.
+ * Numbers written in words, Romanian (with or without diacritics, compounds included) and English.
+ * Only "zero" can be allowed, when a stats value is 0. Ambiguous words ("un", "noua", "opt",
+ * a bare "mie", "one") are left out.
  */
-const NUMBER_WORDS =
-  /(?<!\p{L})(zero|doi|dou[aă]|trei|patru|cinci|[sș]ase|[sș]apte|zece|sut[aăe]|mii|milio\p{L}*|miliard\p{L}*|jum[aă]tate|dubl[aău]|tripl[aău]|sfert\p{L}*)(?!\p{L})/giu;
-/** Sales talk: such a sentence or point is dropped; the server's note says what a redemption proves. */
-const SALES_WORDS = /v[aâ]nz[aă]r|v[aâ]ndut|achizi[tț]i|cump[aă]r|purchase|\bsales?\b|revenue/i;
+const NUMBER_WORDS = new RegExp(
+  "(?<!\\p{L})(?:" +
+    [
+      "zero", "doi", "dou[aă]", "trei", "patru", "cinci", "[sș]ase", "[sș]apte", "zece",
+      "\\p{L}*zeci", "\\p{L}*spr[ae]zece", "sut\\p{L}*", "mii\\p{L}*", "o mie",
+      "milio\\p{L}*", "miliard\\p{L}*", "jum[aă]tate", "dubl[aău]", "tripl[aău]", "sfert\\p{L}*",
+      "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+      "twenty", "thirty", "forty", "fifty", "hundreds?", "thousands?", "millions?",
+      "half", "twice", "double", "triple", "thirds?", "quarters?", "percent",
+    ].join("|") +
+    ")(?!\\p{L})",
+  "giu",
+);
+/** A percentage in any form: the stats hold fractions and counts, never percentages. */
+const PERCENT = /%|\d\s*procent|la\s+sut[aă]/giu;
+/** Sales and revenue talk: such a sentence or point is dropped; the server's note says what a redemption proves. */
+const SALES_WORDS =
+  /v[aâ]nz[aă]r|v[aâ]ndut|achizi[tț]i|cump[aă]r|[iî]nc[aă]s[aă]r|venitur|\bprofit(?:ul|uri|urile)?\b|\bROI\b|purchase|\bsales\b|\brevenue\b/i;
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -49,7 +64,8 @@ export function numbersNotInStats(text: string, input: ReportInput): string[] {
 
   const badDigits = (rest.match(NUMBER) ?? []).filter((token) => !allowed.has(token));
   const badWords = (rest.match(NUMBER_WORDS) ?? []).filter((w) => !(w.toLowerCase() === "zero" && values.includes(0)));
-  return [...badDigits, ...badWords];
+  const percents = rest.match(PERCENT) ?? [];
+  return [...badDigits, ...badWords, ...percents];
 }
 
 /**
