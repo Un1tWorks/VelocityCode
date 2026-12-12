@@ -11,7 +11,8 @@ import type { AiSource } from "@/lib/types";
 export const AI_TIMEOUT_MS = 10_000;
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models";
 const TRANSIENT_STATUS = new Set([429, 500, 502, 503, 504]);
-/** Retry a transient error only if at least this much of the 10 s is left. */
+/** At most two retries of a transient error, each only if at least RETRY_MIN_LEFT_MS of the 10 s is left. */
+const RETRY_BACKOFF_MS = [300, 800];
 const RETRY_MIN_LEFT_MS = 4_000;
 
 /** Gemini responseSchema: the OpenAPI 3.0 subset with uppercase types. */
@@ -118,11 +119,12 @@ export async function generateWithFallback<T>(opts: {
       level = 1;
       res = await post(level);
     }
-    // Overloaded or rate limited (Gemini often answers 503 "high demand"): one retry while time is left.
-    if (TRANSIENT_STATUS.has(res.status) && Date.now() - started < AI_TIMEOUT_MS - RETRY_MIN_LEFT_MS) {
-      console.warn(`[ai:${opts.label}] HTTP ${res.status} after ${Date.now() - started} ms, retrying once`);
+    // Overloaded or rate limited (Gemini often answers 503 "high demand"): retry while time is left.
+    for (const backoffMs of RETRY_BACKOFF_MS) {
+      if (!TRANSIENT_STATUS.has(res.status) || Date.now() - started >= AI_TIMEOUT_MS - RETRY_MIN_LEFT_MS) break;
+      console.warn(`[ai:${opts.label}] HTTP ${res.status} after ${Date.now() - started} ms, retrying`);
       await res.body?.cancel();
-      await new Promise((resolve) => setTimeout(resolve, 300));
+      await new Promise((resolve) => setTimeout(resolve, backoffMs));
       res = await post(level);
     }
     if (!res.ok) return toFallback(`HTTP ${res.status} (${config.model}): ${await errorMessage(res)}`);

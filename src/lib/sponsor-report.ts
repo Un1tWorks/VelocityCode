@@ -25,7 +25,7 @@ const NUMBER = /\d+(?:[.,]\d+)*/g;
  * when a stats value is 0. Ambiguous words ("un", "noua", "opt", "mie") are left out.
  */
 const NUMBER_WORDS =
-  /(?<!\p{L})(zero|doi|dou[aă]|trei|patru|cinci|[sș]ase|[sș]apte|zece|sut[aăe]|mii|milio\p{L}*|miliard\p{L}*|procent\p{L}*|jum[aă]tate|dubl[aău]|tripl[aău]|sfert\p{L}*)(?!\p{L})/giu;
+  /(?<!\p{L})(zero|doi|dou[aă]|trei|patru|cinci|[sș]ase|[sș]apte|zece|sut[aăe]|mii|milio\p{L}*|miliard\p{L}*|jum[aă]tate|dubl[aău]|tripl[aău]|sfert\p{L}*)(?!\p{L})/giu;
 /** Sales talk: such a sentence or point is dropped; the server's note says what a redemption proves. */
 const SALES_WORDS = /v[aâ]nz[aă]r|v[aâ]ndut|achizi[tț]i|cump[aă]r|purchase|\bsales?\b|revenue/i;
 
@@ -52,13 +52,24 @@ export function numbersNotInStats(text: string, input: ReportInput): string[] {
   return [...badDigits, ...badWords];
 }
 
-/** Drops every sentence of the summary, and every point, that talks about sales or purchases. */
-function dropSalesTalk(r: { summary: string; highlights: string[]; recommendations: string[] }) {
+/**
+ * Drops every sentence of the summary, and every point, that talks about sales or purchases.
+ * If that leaves a list under its minimum, it is topped up with points of the template report
+ * (built from the same numbers), so one dropped point does not throw away the whole AI report.
+ */
+function dropSalesTalk(r: { summary: string; highlights: string[]; recommendations: string[] }, input: ReportInput) {
   const keep = (s: string) => !SALES_WORDS.test(s);
+  const template = fallbackReport(input);
+  const topUp = (items: string[], extra: string[], min: number) => {
+    if (items.length < min) return items; // too short from the model itself: the strict check rejects it
+    const out = items.filter(keep);
+    for (const e of extra) if (out.length < min && !out.includes(e)) out.push(e);
+    return out;
+  };
   return {
     summary: r.summary.split(/(?<=[.!?])\s+/).filter(keep).join(" "),
-    highlights: r.highlights.filter(keep),
-    recommendations: r.recommendations.filter(keep),
+    highlights: topUp(r.highlights, template.highlights, 2),
+    recommendations: topUp(r.recommendations, template.recommendations, 2),
   };
 }
 
@@ -126,7 +137,7 @@ const line = (max: number) => z.string().trim().min(1).max(max);
 export function reportValidator(input: ReportInput) {
   return z
     .object({ summary: z.string(), highlights: z.array(z.string()), recommendations: z.array(z.string()) })
-    .transform(dropSalesTalk)
+    .transform((r) => dropSalesTalk(r, input))
     .pipe(
       z
         .object({
