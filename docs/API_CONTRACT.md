@@ -1,6 +1,8 @@
 # STAGEPLAY — MVP API Contract
 
-This document is the shared API contract for all six agents. Implement these routes using Next.js App Router Route Handlers. JSON request/response fields use camelCase. Database columns use snake_case.
+This document is the shared API contract. Implement these routes using Next.js App Router Route Handlers. JSON request/response fields use camelCase. Database columns use snake_case.
+
+> Changed on 12 Dec after feedback (see `docs/CHANGES-12dec.md`): idempotent join and submit, recomputable reward token, reward stock, age-restricted rewards, leaderboard tie-break, AI from a fact sheet, AI sponsor report, organizer options.
 
 ## Standard response format
 
@@ -18,7 +20,34 @@ Failure:
 
 Use appropriate HTTP status codes. Do not expose SQL errors, secrets, correct answers, token hashes, or service-role credentials.
 
-## 1. Generate a campaign draft
+## Reward token (read this first)
+
+The raw token is never random and never stored. The server generates the reward id itself, then:
+
+```ts
+token     = base64url(HMAC_SHA256(REWARD_TOKEN_SECRET, rewardId))
+tokenHash = sha256hex(token)          // stored in rewards.token_hash
+```
+
+So the server can recompute the raw token from `rewards.id` at any time (idempotent submit), while the database alone never exposes it. `REWARD_TOKEN_SECRET` is server-only.
+
+## 0. Organizer options
+
+`GET /api/organizer/options`
+
+Response `data`:
+
+```json
+{
+  "events": [{ "id": "uuid", "name": "Beach, Please! 2027" }],
+  "sponsors": [{ "id": "uuid", "name": "Example Brand" }],
+  "campaigns": [{ "id": "uuid", "name": "SIMULARE - ...", "status": "active", "isSimulation": true }]
+}
+```
+
+Events and sponsors come from the seed; there is no UI to create them. `isSimulation` is true when the campaign name starts with `SIMULARE`.
+
+## 1. Generate a campaign draft (AI)
 
 `POST /api/ai/campaign-draft`
 
@@ -26,11 +55,12 @@ Request:
 
 ```json
 {
-  "eventName": "Summer Festival",
+  "eventName": "Beach, Please! 2027",
   "artistName": "Example Artist",
   "sponsorName": "Example Brand",
   "objective": "Bring attendees to the sponsor booth",
-  "rewardTitle": "Branded merchandise"
+  "rewardTitle": "Branded merchandise",
+  "factSheet": "Verified facts about the artist, written by a human (docs/facts/<artist>.md)."
 }
 ```
 
@@ -38,10 +68,13 @@ Response `data`:
 
 ```json
 {
+  "source": "ai",
   "name": "The Ultimate Fan Challenge",
   "description": "A short quiz for festival fans.",
   "instructions": "Answer five questions to earn points.",
   "rewardTitle": "Branded merchandise",
+  "rewardScoreThreshold": 30,
+  "stageHeadline": "Scan, play, win at the Example Brand booth",
   "questions": [
     {
       "position": 1,
@@ -54,7 +87,11 @@ Response `data`:
 }
 ```
 
-Return exactly five questions for the MVP. Validate the generated result before returning it. If the AI provider is unavailable or not configured, return a valid fallback draft in the same shape.
+Rules:
+- The AI builds the whole activation from the brief: name, texts, five questions, reward threshold, stage headline.
+- Questions may use ONLY facts from `factSheet`. The prompt says so explicitly. If `factSheet` is empty, questions are about the sponsor/brand and the festival, never about artist facts.
+- Timeout 10 s, output validated with zod. Any error or timeout returns the fallback draft with `"source": "fallback"`. Activation never depends on the AI.
+- The organizer reviews and edits every question before creating the campaign.
 
 ## 2. Create a campaign
 
@@ -64,17 +101,8 @@ Request:
 
 ```json
 {
-  "event": {
-    "name": "Summer Festival",
-    "location": "Bucharest",
-    "startsAt": null,
-    "endsAt": null
-  },
-  "sponsor": {
-    "name": "Example Brand",
-    "logoUrl": null,
-    "brandInformation": ""
-  },
+  "eventId": "uuid",
+  "sponsorId": "uuid",
   "campaign": {
     "name": "The Ultimate Fan Challenge",
     "description": "A short quiz for festival fans.",
@@ -83,6 +111,9 @@ Request:
     "rewardTitle": "Branded merchandise",
     "rewardDescription": "Claim it at the sponsor booth.",
     "rewardScoreThreshold": 30,
+    "rewardStock": 50,
+    "rewardAgeRestricted": false,
+    "activationPriceEur": 2500,
     "questions": [
       {
         "position": 1,
@@ -96,17 +127,15 @@ Request:
 }
 ```
 
+`eventId` and `sponsorId` come from `GET /api/organizer/options`. `rewardStock: null` means unlimited. `rewardExpiresAt` is not set from the UI; the seed sets a fixed date.
+
 Response `data`:
 
 ```json
-{
-  "campaignId": "uuid",
-  "status": "draft",
-  "joinUrl": "https://example.vercel.app/c/uuid"
-}
+{ "campaignId": "uuid", "status": "draft", "joinUrl": "https://example.vercel.app/c/uuid" }
 ```
 
-Create the event, sponsor, campaign, and questions. A newly created campaign is always `draft`. Validate that each question has at least two options and that `correctOptionIndex` points to an existing option.
+A new campaign is always `draft`. Validate that each question has at least two options and that `correctOptionIndex` points to an existing option.
 
 ## 3. Read public campaign information
 
@@ -124,12 +153,13 @@ Response `data`:
     "status": "active",
     "sponsorName": "Example Brand",
     "sponsorLogoUrl": null,
-    "rewardTitle": "Branded merchandise"
+    "rewardTitle": "Branded merchandise",
+    "rewardsLeft": 37
   }
 }
 ```
 
-This endpoint does **not** record a visit: the stage display and organizer pages poll it. Do not include correct answers or internal reward data in the response.
+`rewardsLeft` is `null` when stock is unlimited. This endpoint does **not** record a visit. Do not include correct answers or internal reward data.
 
 ## 3b. Record a fan visit
 
@@ -138,7 +168,7 @@ This endpoint does **not** record a visit: the stage display and organizer pages
 Request:
 
 ```json
-{ "anonymousSessionId": "optional-opaque-id-if-the-device-already-has-one" }
+{ "anonymousSessionId": "device-id-from-localStorage" }
 ```
 
 Response `data`:
@@ -147,90 +177,91 @@ Response `data`:
 { "recorded": true }
 ```
 
-Inserts one `campaign_visits` row. Called only by the fan landing page (`/c/:campaignId`), once per page load. Never called by the stage display, organizer or analytics pages.
+`anonymousSessionId` is required: the phone generates it once with `crypto.randomUUID()` and keeps it in `localStorage`. One visit per device per campaign (`insert ... on conflict do nothing`); a reload returns `{ "recorded": false }`. Called only by the fan landing page.
 
 ## 4. Activate a campaign
 
 `POST /api/campaigns/:campaignId/activate`
 
-No request body is required.
-
-Response `data`:
+No body. Response `data`:
 
 ```json
-{
-  "campaignId": "uuid",
-  "status": "active",
-  "joinUrl": "https://example.vercel.app/c/uuid"
-}
+{ "campaignId": "uuid", "status": "active", "joinUrl": "https://example.vercel.app/c/uuid" }
 ```
 
-Only a `draft` campaign can be activated. The join URL is `/c/:campaignId` on `NEXT_PUBLIC_APP_URL`.
+Only a `draft` campaign can be activated.
 
-## 5. Join a campaign as a guest
+## 5. Join a campaign (idempotent)
 
 `POST /api/campaigns/:campaignId/join`
 
 Request:
 
 ```json
-{ "anonymousSessionId": "optional-client-generated-opaque-id" }
+{ "anonymousSessionId": "device-id-from-localStorage" }
 ```
 
 Response `data`:
 
 ```json
 {
-  "anonymousSessionId": "opaque-id-to-reuse-on-this-device",
+  "anonymousSessionId": "device-id-from-localStorage",
   "participantId": "uuid",
   "playerLabel": "Neon Fox 42",
   "sessionId": "uuid",
+  "team": "left",
   "questions": [
-    {
-      "id": "uuid",
-      "position": 1,
-      "prompt": "Example question?",
-      "options": ["A", "B", "C", "D"],
-      "points": 10
-    }
-  ]
+    { "id": "uuid", "position": 1, "prompt": "Example question?", "options": ["A", "B", "C", "D"], "points": 10 }
+  ],
+  "result": null
 }
 ```
 
-Create an anonymous session ID if none is supplied. Upsert/reuse the participant by `anonymous_session_id`, then create or reuse that participant's session for the campaign. If the participant has no `display_name`, generate one on the server (adjective + animal + two digits, e.g. "Neon Fox 42"), save it, and return it as `playerLabel`. Fans never type their own name. Reject campaigns that are not active with `409 CAMPAIGN_NOT_ACTIVE`. Public questions must not contain `correctOptionIndex`.
+- `anonymousSessionId` is required (the device id). Upsert the participant by it; generate `display_name` on first join.
+- Same device + same campaign always gets the SAME session. A lost join response retried never creates a second participant or session.
+- `team` is assigned alternately (`left` / `right`) when the session is created. Crowd battle UI is optional.
+- If that session is already `completed`, `result` contains exactly what submit returned (section 6), so the phone can show the result and the reward again. Otherwise `result` is `null`.
+- Campaign not active: `409 CAMPAIGN_NOT_ACTIVE`. Public questions never contain `correctOptionIndex`.
 
-## 6. Submit quiz answers
+## 6. Submit quiz answers (idempotent)
 
 `POST /api/sessions/:sessionId/submit`
 
 Request:
 
 ```json
-{
-  "answers": [
-    { "questionId": "uuid", "selectedOptionIndex": 1 }
-  ]
-}
+{ "answers": [ { "questionId": "uuid", "selectedOptionIndex": 1 } ] }
 ```
 
-Response `data` when the participant qualifies for a reward:
+Response `data`:
 
 ```json
 {
   "sessionId": "uuid",
   "status": "completed",
+  "playerLabel": "Neon Fox 42",
   "score": 40,
+  "rank": 3,
+  "rewardStatus": "issued",
   "reward": {
-    "unlocked": true,
     "title": "Branded merchandise",
-    "token": "raw-one-time-token"
+    "token": "raw-token",
+    "ageRestricted": false,
+    "expiresAt": null
   }
 }
 ```
 
-When the participant does not qualify, return `"reward": null`.
+`rewardStatus` is one of:
+- `issued`: `reward` is filled.
+- `out_of_stock`: qualified, but the campaign stock is 0. `reward` is `null`; the phone shows "Stoc epuizat".
+- `not_qualified`: score below threshold. `reward` is `null`.
 
-The server loads the session's campaign questions and calculates the score. Ignore/reject unknown question IDs, duplicate answers, and invalid option indexes. The client must never submit a score. A completed session cannot be submitted again; return `409 SESSION_ALREADY_COMPLETED`. If a reward is issued, store only the SHA-256 hash of the raw token in `rewards.token_hash`; return the raw token only in this response.
+Rules:
+- The server calculates the score; the client never sends one. Reject unknown question IDs, duplicates and invalid option indexes with `400 INVALID_ANSWERS`.
+- First submit: score the answers, mark the session `completed` with `completed_at`, and if qualified generate `rewardId`, compute the token (see top) and call `supabase.rpc("issue_reward", { p_reward_id, p_game_session_id, p_campaign_id, p_participant_id, p_token_hash })`. That function decrements stock and inserts the reward in one transaction.
+- **Any later submit on a completed session returns the SAME response with HTTP 200** (answers in the body are ignored): load the saved score, recompute `rank`, and if a reward exists recompute its token from `rewards.id`. Never `409`. This is what makes the offline retry safe: if the first response was lost, the retry still gets the token.
+- `rank` is the session's position with the leaderboard order (section 7).
 
 ## 7. Get the leaderboard
 
@@ -243,12 +274,16 @@ Response `data`:
   "totalParticipants": 42,
   "entries": [
     { "rank": 1, "playerLabel": "Neon Fox 42", "score": 50 },
-    { "rank": 2, "playerLabel": "Lucky Panda 07", "score": 40 }
+    { "rank": 2, "playerLabel": "Lucky Panda 07", "score": 50 }
+  ],
+  "teams": [
+    { "team": "left", "totalScore": 820, "players": 21 },
+    { "team": "right", "totalScore": 790, "players": 21 }
   ]
 }
 ```
 
-Return the top 10 completed sessions, ordered by score descending and completion time ascending. `playerLabel` is the participant's `display_name`; do not expose participant or session IDs.
+Top 10 completed sessions, ordered by: `score desc`, then duration `completed_at - started_at` asc (measured on the server), then `completed_at` asc. Never expose participant or session IDs.
 
 ## 8. Redeem a reward
 
@@ -257,36 +292,25 @@ Return the top 10 completed sessions, ordered by score descending and completion
 Request:
 
 ```json
-{
-  "token": "raw-one-time-token",
-  "pin": "booth-pin"
-}
+{ "token": "raw-token", "pin": "booth-pin" }
 ```
 
-Response `data` on first successful redemption:
+Response `data`:
 
 ```json
 {
   "status": "redeemed",
-  "message": "Reward successfully redeemed."
+  "message": "Reward successfully redeemed.",
+  "rewardTitle": "Branded merchandise",
+  "ageRestricted": true
 }
 ```
 
-Possible business statuses are `redeemed`, `already_redeemed`, `expired`, and `invalid`. **All four are returned as HTTP 200 with `data.status`**, for example a second scan of the same token returns:
-
-```json
-{ "data": { "status": "already_redeemed", "message": "This reward has already been redeemed." }, "error": null }
-```
-
-The booth UI shows a distinct screen for each status. Only these are error responses: a wrong PIN (`401 INVALID_PIN`) and a malformed body (`400 VALIDATION_ERROR`).
-
-Validate `pin` against the server-only `BOOTH_PIN` before calling the database function. Hash the raw token on the server (SHA-256) and call the function with its exact parameter names:
-
-```ts
-supabase.rpc("redeem_reward", { p_token_hash: tokenHash, p_redeemed_by: "booth" })
-```
-
-The database function is responsible for the atomic one-time update.
+- Statuses: `redeemed`, `already_redeemed`, `expired`, `invalid`. **All four are HTTP 200 with `data.status`.** `rewardTitle` and `ageRestricted` are `null` for `invalid`.
+- When `ageRestricted` is true the booth shows a big "VERIFICA ACTUL" banner on the result screen.
+- Only errors: wrong PIN `401 INVALID_PIN`, malformed body `400 VALIDATION_ERROR`.
+- PIN: `BOOTH_PIN` has at least 6 characters; compare with `crypto.timingSafeEqual` (equal-length buffers).
+- Hash the token on the server and call `supabase.rpc("redeem_reward", { p_token_hash: tokenHash, p_redeemed_by: "booth" })`; then read the reward's campaign for `rewardTitle` / `ageRestricted`.
 
 ## 9. Get campaign analytics
 
@@ -302,30 +326,60 @@ Response `data`:
   "rewardsUnlocked": 35,
   "verifiedRedemptions": 20,
   "averageScore": 32,
-  "redemptionRate": 0.5714
+  "redemptionRate": 0.5714,
+  "rewardsOutOfStock": 4,
+  "rewardStockRemaining": 0,
+  "activationPriceEur": 2500,
+  "costPerVerifiedRedemptionEur": 125,
+  "isSimulation": false
 }
 ```
 
 Definitions:
-
-- `campaignVisits`: count of rows in `campaign_visits`.
+- `campaignVisits`: unique devices that opened the landing page.
 - `uniqueParticipants`: distinct participants with a game session for this campaign.
 - `completedActivities`: completed game sessions.
-- `rewardsUnlocked`: issued plus redeemed rewards for this campaign.
-- `verifiedRedemptions`: rows in `redemptions` for this campaign.
-- `averageScore`: average score across completed sessions; return `0` when there are none.
-- `redemptionRate`: verified redemptions divided by rewards unlocked; return `0` when there are none.
+- `rewardsUnlocked`: issued plus redeemed rewards.
+- `verifiedRedemptions`: rows in `redemptions`.
+- `averageScore`: over completed sessions; `0` when none.
+- `redemptionRate`: verified redemptions / rewards unlocked; `0` when none.
+- `rewardsOutOfStock`: completed sessions that qualified but got `out_of_stock` (score >= threshold and no reward row).
+- `rewardStockRemaining`: `null` when unlimited.
+- `costPerVerifiedRedemptionEur`: `activationPriceEur / verifiedRedemptions`, rounded; `null` if either is missing or zero.
 
-Do not label redemptions as purchases or sales.
+The UI shows these as a funnel: visits → participants → completed → rewards → verified, with the % between each step. Never merge them into one "engagement" number. Do not label redemptions as purchases or sales.
+
+## 10. AI sponsor report
+
+`POST /api/campaigns/:campaignId/report`
+
+No body. Response `data`:
+
+```json
+{
+  "source": "ai",
+  "summary": "Short report for the sponsor's brand manager.",
+  "highlights": ["...", "..."],
+  "recommendations": ["...", "..."]
+}
+```
+
+The server loads the stats from section 9 and sends ONLY those numbers (plus campaign name, sponsor, objective) to the AI. The prompt forbids any number that is not in the input. Timeout 10 s, zod validation, and a template fallback built from the same numbers (`"source": "fallback"`). The report must say that a validation proves a reward was claimed, not a purchase.
 
 ## Shared error codes
 
-Use these codes where applicable: `VALIDATION_ERROR`, `NOT_FOUND`, `CAMPAIGN_NOT_ACTIVE`, `SESSION_ALREADY_COMPLETED`, `INVALID_ANSWERS`, `INVALID_PIN`, and `INTERNAL_ERROR`.
+`VALIDATION_ERROR`, `NOT_FOUND`, `CAMPAIGN_NOT_ACTIVE`, `INVALID_ANSWERS`, `INVALID_PIN`, `INTERNAL_ERROR`.
 
-Redemption outcomes are not error codes; see section 8.
+Redemption outcomes and reward statuses are not error codes.
 
 ## Fan client storage
 
-The fan client keeps two values in `localStorage`: the `anonymousSessionId` (reused on every join) and the raw reward token, keyed by `sessionId`, saved as soon as the submit response arrives. After a reload the result screen reads the token from there; the server cannot return it again.
+The fan client keeps in `localStorage`:
+- `deviceId` (sent as `anonymousSessionId` on visit and join), created once with `crypto.randomUUID()`;
+- the join result (questions) keyed by `sessionId`;
+- the pending answers, until submit gets a response;
+- the submit result (with the reward token) keyed by `sessionId`, saved the moment it arrives.
 
-If `POST /api/sessions/:sessionId/submit` fails because of the network (no response, timeout), the client also stores the pending answers in `localStorage` and retries the same request until it gets a response. A retry after a submit that actually succeeded gets `409 SESSION_ALREADY_COMPLETED`; treat it as "answers already received" (show the saved result if the client has one), not as an error. Known limitation: if that first successful response was lost, its reward token is lost too.
+The whole fan flow is ONE route, `/c/:campaignId`, run as a client state machine (landing → quiz → sending → result). No navigation after join, so a reload always lands on the same page and resumes from `localStorage`.
+
+If submit fails because of the network, keep the answers, show "Salvat, trimitem cand ai semnal", and retry the same request every few seconds and on the `online` event. Because submit is idempotent, a retry after a lost response returns the same result and the same token. Tell the judges to scan with the phone camera, not from Instagram/WhatsApp: in-app browsers have a separate `localStorage`.

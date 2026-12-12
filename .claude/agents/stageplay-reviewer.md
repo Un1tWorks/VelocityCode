@@ -18,3 +18,11 @@ Check, in this order. Report only real findings, each with file:line.
 8. **Build:** run `npx tsc --noEmit` and report errors.
 
 Output a `BLOCKING` list, then an `ADVISORY` list, one line each with file:line and the fix. If nothing is blocking, say "OK to merge". Do not edit files.
+
+## Added 12 Dec (also blocking)
+
+9. **Idempotency:** a repeated submit on a completed session must return the same result with HTTP 200 (token recomputed with HMAC from `rewards.id`), never `409`; a repeated join with the same `anonymousSessionId` must return the same session.
+10. **Rewards:** rewards issued in any way other than `supabase.rpc("issue_reward", ...)`; a random token instead of `HMAC(REWARD_TOKEN_SECRET, rewardId)`.
+11. **Supabase exposure:** any Supabase key or client in browser code; a new SQL function without `revoke ... from public, anon, authenticated` + `grant ... to service_role`; a table without RLS.
+12. **Service worker:** any `sw.js` or service worker registration (removed on purpose).
+13. **AI:** an AI call without a timeout, zod validation and fallback; artist facts in the prompt that do not come from `docs/facts/`; the report computing numbers not taken from the stats.

@@ -6,6 +6,26 @@ export type CampaignStatus = "draft" | "active" | "paused" | "completed";
 export type GameType = "quiz";
 export type GameSessionStatus = "in_progress" | "completed";
 export type RewardStatus = "issued" | "redeemed" | "expired";
+export type Team = "left" | "right";
+/** Outcome of a submit for the reward: issued, qualified but stock is 0, or score below threshold. */
+export type SubmitRewardStatus = "issued" | "out_of_stock" | "not_qualified";
+export type AiSource = "ai" | "fallback";
+
+export interface OrganizerOptions {
+  events: { id: UUID; name: string }[];
+  sponsors: { id: UUID; name: string }[];
+  campaigns: { id: UUID; name: string; status: CampaignStatus; isSimulation: boolean }[];
+}
+
+export interface CampaignDraftInput {
+  eventName: string;
+  artistName: string;
+  sponsorName: string;
+  objective: string;
+  rewardTitle: string;
+  /** Verified facts written by a human. Questions may use only these facts. */
+  factSheet: string;
+}
 
 export interface EventInput {
   name: string;
@@ -38,16 +58,20 @@ export interface PublicQuestion {
 }
 
 export interface CampaignDraft {
+  source: AiSource;
   name: string;
   description: string;
   instructions: string;
   rewardTitle: string;
+  rewardScoreThreshold: number;
+  stageHeadline: string;
   questions: QuestionDraft[];
 }
 
 export interface CreateCampaignInput {
-  event: EventInput;
-  sponsor: SponsorInput;
+  /** From GET /api/organizer/options (seeded). */
+  eventId: UUID;
+  sponsorId: UUID;
   campaign: {
     name: string;
     description: string;
@@ -56,6 +80,10 @@ export interface CreateCampaignInput {
     rewardTitle: string;
     rewardDescription?: string;
     rewardScoreThreshold: number;
+    /** null = unlimited */
+    rewardStock: number | null;
+    rewardAgeRestricted: boolean;
+    activationPriceEur: number | null;
     questions: QuestionDraft[];
   };
 }
@@ -75,10 +103,13 @@ export interface PublicCampaign {
   sponsorName: string;
   sponsorLogoUrl: string | null;
   rewardTitle: string;
+  /** null = unlimited stock */
+  rewardsLeft: number | null;
 }
 
 export interface JoinCampaignInput {
-  anonymousSessionId?: string;
+  /** Device id: crypto.randomUUID() kept in localStorage. Required. */
+  anonymousSessionId: string;
 }
 
 export interface JoinCampaignResult {
@@ -87,7 +118,10 @@ export interface JoinCampaignResult {
   /** Server-generated display name, e.g. "Neon Fox 42". Shown on the result screen and the leaderboard. */
   playerLabel: string;
   sessionId: UUID;
+  team: Team;
   questions: PublicQuestion[];
+  /** Filled when this device already completed the session: the same response submit returned. */
+  result: SubmitGameResult | null;
 }
 
 export interface SubmitAnswer {
@@ -99,23 +133,29 @@ export interface SubmitGameInput {
   answers: SubmitAnswer[];
 }
 
+/** Submit is idempotent: a repeated submit on a completed session returns this same object, token included. */
 export interface SubmitGameResult {
   sessionId: UUID;
   status: "completed";
+  playerLabel: string;
   score: number;
+  rank: number;
+  rewardStatus: SubmitRewardStatus;
   reward: {
-    unlocked: true;
     title: string;
     token: string;
+    ageRestricted: boolean;
+    expiresAt: string | null;
   } | null;
 }
 
 export interface RecordVisitInput {
-  anonymousSessionId?: string;
+  anonymousSessionId: string;
 }
 
+/** false when this device was already counted for the campaign */
 export interface RecordVisitResult {
-  recorded: true;
+  recorded: boolean;
 }
 
 export interface LeaderboardEntry {
@@ -124,9 +164,17 @@ export interface LeaderboardEntry {
   score: number;
 }
 
+export interface TeamScore {
+  team: Team;
+  totalScore: number;
+  players: number;
+}
+
+/** Order: score desc, duration (server) asc, completedAt asc. */
 export interface LeaderboardResult {
   totalParticipants: number;
   entries: LeaderboardEntry[];
+  teams: TeamScore[];
 }
 
 export interface RedeemRewardInput {
@@ -140,6 +188,10 @@ export type RedemptionStatus = "redeemed" | "already_redeemed" | "expired" | "in
 export interface RedemptionResult {
   status: RedemptionStatus;
   message: string;
+  /** null for "invalid" */
+  rewardTitle: string | null;
+  /** true: the booth shows "VERIFICA ACTUL" before handing the reward */
+  ageRestricted: boolean | null;
 }
 
 export interface CampaignStats {
@@ -150,6 +202,18 @@ export interface CampaignStats {
   verifiedRedemptions: number;
   averageScore: number;
   redemptionRate: number;
+  rewardsOutOfStock: number;
+  rewardStockRemaining: number | null;
+  activationPriceEur: number | null;
+  costPerVerifiedRedemptionEur: number | null;
+  isSimulation: boolean;
+}
+
+export interface SponsorReport {
+  source: AiSource;
+  summary: string;
+  highlights: string[];
+  recommendations: string[];
 }
 
 export interface ApiSuccess<T> {
