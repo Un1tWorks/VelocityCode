@@ -129,21 +129,35 @@ export async function buildSubmitResult(
       p_participant_id: session.participant_id,
       p_token_hash: sha256hex(rewardToken(newRewardId)),
     });
-    if (error) throw new Error(`issue_reward: ${error.message}`);
-    const row = (data as { result: string; reward_id: UUID | null }[] | null)?.[0];
+    const row = error ? undefined : (data as { result: string; reward_id: UUID | null }[] | null)?.[0];
 
+    let rewardId: UUID | null = null;
     if ((row?.result === "issued" || row?.result === "already_issued") && row.reward_id) {
+      rewardId = row.reward_id;
+    } else {
+      // issue_reward checks for an existing reward BEFORE it locks the campaign row, so a
+      // concurrent call for this same session (retry, join + submit) can issue it in between:
+      // we then see out_of_stock (last unit taken by our own twin) or a unique violation.
+      // The reward row is the truth: if it exists, this session has its reward.
+      const { data: existing, error: readError } = await getSupabaseAdmin()
+        .from("rewards")
+        .select("id")
+        .eq("game_session_id", session.id)
+        .maybeSingle();
+      if (readError) throw new Error(`reward lookup: ${readError.message}`);
+      if (existing) rewardId = existing.id as UUID;
+      else if (row?.result === "out_of_stock") rewardStatus = "out_of_stock";
+      else throw new Error(`issue_reward: ${error?.message ?? row?.result ?? "no result"}`);
+    }
+
+    if (rewardId) {
       rewardStatus = "issued";
       reward = {
         title: campaign.reward_title,
-        token: rewardToken(row.reward_id),
+        token: rewardToken(rewardId),
         ageRestricted: campaign.reward_age_restricted,
         expiresAt: campaign.reward_expires_at,
       };
-    } else if (row?.result === "out_of_stock") {
-      rewardStatus = "out_of_stock";
-    } else {
-      throw new Error(`issue_reward returned ${row?.result ?? "nothing"}`);
     }
   }
 

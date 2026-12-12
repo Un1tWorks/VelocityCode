@@ -10,7 +10,7 @@ import { existsSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { FALLBACK_CAMPAIGN, FALLBACK_IS_PLACEHOLDER } from "../src/lib/fallback-campaign";
 import { playerLabel } from "../src/lib/player-label";
-import { sha256hex } from "../src/lib/reward-token";
+import { rewardToken, sha256hex } from "../src/lib/reward-token";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
@@ -132,9 +132,10 @@ async function seedDemo() {
 }
 
 /**
- * Simulated history, inserted in bulk: rewards and redemptions are written directly,
- * not through issue_reward / redeem_reward, because they are past events, not live
- * issues. Their token hashes are random, so no token can ever redeem them.
+ * Simulated history, inserted in bulk: the ONE allowed direct write of rewards and
+ * redemptions (1.300 issue_reward calls for past events would be slow and pointless).
+ * Tokens still follow the contract (sha256 of the HMAC of the reward id); the rewards
+ * expired at the end of the simulated night, so a scan can only answer "expired".
  */
 async function seedSimulation() {
   const campaignId = IDS.simCampaign;
@@ -230,7 +231,7 @@ async function seedSimulation() {
     game_session_id: w.session.sessionId,
     campaign_id: campaignId,
     participant_id: w.session.participantId,
-    token_hash: sha256hex(`simulation-${randomUUID()}`),
+    token_hash: sha256hex(rewardToken(w.rewardId)),
     status: w.redeemedAt === null ? "issued" : "redeemed",
     expires_at: iso(SIM.start + 10 * HOUR),
     redeemed_at: w.redeemedAt === null ? null : iso(w.redeemedAt),

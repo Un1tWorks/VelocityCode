@@ -10,9 +10,10 @@ import {
 } from "@/lib/fan";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 
+// Shape only: unknown question ids and impossible option indexes are INVALID_ANSWERS (below), per the contract.
 const SubmitSchema = z.object({
   answers: z
-    .array(z.object({ questionId: z.guid(), selectedOptionIndex: z.number().int().min(0) }))
+    .array(z.object({ questionId: z.string().max(100), selectedOptionIndex: z.number().int() }))
     .max(50),
 });
 
@@ -70,7 +71,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ ses
       if (!question || seen.has(answer.questionId.toLowerCase())) {
         return fail("INVALID_ANSWERS", "Unknown or repeated question", 400);
       }
-      if (answer.selectedOptionIndex >= question.options.length) {
+      if (answer.selectedOptionIndex < 0 || answer.selectedOptionIndex >= question.options.length) {
         return fail("INVALID_ANSWERS", "Option does not exist", 400);
       }
       seen.add(answer.questionId.toLowerCase());

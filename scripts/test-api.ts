@@ -83,6 +83,14 @@ async function main() {
       questionId: q.id,
       selectedOptionIndex: ANSWERS[q.position - 1],
     }));
+    const negative = await call("POST", `/api/sessions/${j1.json.data.sessionId}/submit`, {
+      answers: [{ questionId: right[0].questionId, selectedOptionIndex: -1 }],
+    });
+    const unknownId = await call("POST", `/api/sessions/${j1.json.data.sessionId}/submit`, {
+      answers: [{ questionId: "not-a-question", selectedOptionIndex: 0 }],
+    });
+    check("negative index / unknown question -> 400 INVALID_ANSWERS",
+      negative.json.error?.code === "INVALID_ANSWERS" && unknownId.json.error?.code === "INVALID_ANSWERS");
     const s1 = await call("POST", `/api/sessions/${j1.json.data.sessionId}/submit`, { answers: right });
     const s2 = await call("POST", `/api/sessions/${j1.json.data.sessionId}/submit`, { answers: right });
     const token: string | undefined = s1.json.data?.reward?.token;

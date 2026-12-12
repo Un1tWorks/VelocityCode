@@ -1,6 +1,7 @@
 import { fail, ok } from "@/lib/api-response";
 import { hasRewardTokenSecret } from "@/lib/reward-token";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
+import type { HealthResult } from "@/lib/types";
 
 /**
  * GET /api/health: ops check for A (deploy, demo morning). Not used by any screen.
@@ -58,7 +59,7 @@ export async function GET() {
       !probeError && Array.isArray(probe) && probe.length > 0 ? String(probe[0].result) : null;
 
     const healthy = counts.every(([, n]) => n !== null) && redeemRewardProbe === "invalid";
-    return ok({ database: healthy ? "ok" : "error", tables, redeemRewardProbe, env }, healthy ? 200 : 503);
+    return ok<HealthResult>({ database: healthy ? "ok" : "error", tables, redeemRewardProbe, env }, healthy ? 200 : 503);
   } catch (err) {
     console.error("[health]", err);
     return fail("INTERNAL_ERROR", "Database check failed", 500);
