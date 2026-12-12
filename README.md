@@ -6,6 +6,15 @@ Platformă B2B care transformă sponsorizarea evenimentelor în interacțiune m�
 
 Regulile de dezvoltare sunt în [CLAUDE.md](CLAUDE.md). Citește-l înainte să scrii cod.
 
+## Cine unde lucrează
+
+| | Folder | Instrucțiuni | Ce are de făcut |
+|---|---|---|---|
+| **A** (backend + partea sponsorului) | [`src/app/(a-backend)/`](src/app/(a-backend)/) | [CLAUDE.md](src/app/(a-backend)/CLAUDE.md) | [TASKS.md](src/app/(a-backend)/TASKS.md) |
+| **B** (tot ce vede publicul) | [`src/app/(b-frontend)/`](src/app/(b-frontend)/) | [CLAUDE.md](src/app/(b-frontend)/CLAUDE.md) | [TASKS.md](src/app/(b-frontend)/TASKS.md) |
+
+În Claude Code: pornești din rădăcina repo-ului, spui „lucrez pentru B” (sau A) și rulezi `/task`.
+
 - Contractul API: [docs/API_CONTRACT.md](docs/API_CONTRACT.md)
 - Tipurile comune: [src/lib/types.ts](src/lib/types.ts)
 - Baza de date: [supabase/migrations/](supabase/migrations/)
