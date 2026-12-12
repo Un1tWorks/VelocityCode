@@ -377,6 +377,13 @@ No body. Response `data`:
 
 The server loads the stats from section 9 and sends ONLY those numbers (plus campaign name, sponsor, objective) to the AI. The prompt forbids any number that is not in the input. Timeout 10 s, zod validation, and a template fallback built from the same numbers (`"source": "fallback"`). The report must say that a validation proves a reward was claimed, not a purchase.
 
+Implementation notes (A8):
+- HTTP 200 with this exact shape for `"ai"` and `"fallback"`; 404 `NOT_FOUND` for an unknown or malformed id, 500 `INTERNAL_ERROR` only if the stats cannot be loaded. Works for any campaign status (SIMULARE is `completed`).
+- The stats come from the same code as section 9, so they are the same numbers.
+- Automatic number check: every number in the AI text must be a section 9 value, written as in the JSON (`2.5`) or with a decimal comma (`2,5`). Percentages, sums, thousands separators and numbers in words fail the check (only "zero" is allowed, when a value is 0), and so does any number outside a verbatim quote of the campaign name, sponsor or objective. A failed check returns the fallback. Sentences or points about sales or purchases are dropped.
+- The server always ends `summary` with the fixed sentence "O validare la stand dovedeste ca premiul a fost ridicat, nu ca s-a facut o vanzare." When `isSimulation` is true, it adds "Cifrele provin dintr-o simulare, nu dintr-un eveniment real." before it.
+- `highlights`: 2-4 items, `recommendations`: 2-3 items. The route runs with `maxDuration = 30`; the AI call is capped at 10 s, with one retry on a 429/5xx answer while at least 4 s are left.
+
 ## 11. Health check (ops only, no screen uses it)
 
 `GET /api/health` → `data` (`HealthResult`): { database: "ok" | "error", tables: { events: 3, ... }, redeemRewardProbe: "invalid", env: { supabase, rewardTokenSecret, boothPin, aiKey } }` (env as booleans, never values). 200 when every table and the `redeem_reward` probe answer, 503 otherwise, 500 `INTERNAL_ERROR` when the database is not configured. Used by A after each deploy and on demo morning.
