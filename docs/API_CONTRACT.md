@@ -137,6 +137,8 @@ Response `data`:
 
 A new campaign is always `draft`. Validate that each question has at least two options and that `correctOptionIndex` points to an existing option.
 
+Implemented as: HTTP `201`. Also `400 VALIDATION_ERROR` when `rewardScoreThreshold` is above the maximum score, when the name starts with `SIMULARE` (reserved for the seed), or for an unknown `eventId` / `sponsorId`. Question positions are renumbered 1..n in order. `joinUrl` uses `NEXT_PUBLIC_APP_URL`, or the request's own origin if that variable is missing or still `localhost` on a deployed site.
+
 ## 3. Read public campaign information
 
 `GET /api/campaigns/:campaignId/public`
@@ -189,7 +191,7 @@ No body. Response `data`:
 { "campaignId": "uuid", "status": "active", "joinUrl": "https://example.vercel.app/c/uuid" }
 ```
 
-Only a `draft` campaign can be activated.
+Only a `draft` campaign can be activated. An already `active` campaign returns the same `200` response (a double click is harmless); `paused` or `completed` returns `409 VALIDATION_ERROR`.
 
 ## 5. Join a campaign (idempotent)
 
@@ -339,13 +341,13 @@ Definitions:
 - `campaignVisits`: unique devices that opened the landing page.
 - `uniqueParticipants`: distinct participants with a game session for this campaign.
 - `completedActivities`: completed game sessions.
-- `rewardsUnlocked`: issued plus redeemed rewards.
+- `rewardsUnlocked`: every reward row (issued, redeemed, or expired after a late scan).
 - `verifiedRedemptions`: rows in `redemptions`.
-- `averageScore`: over completed sessions; `0` when none.
-- `redemptionRate`: verified redemptions / rewards unlocked; `0` when none.
+- `averageScore`: over completed sessions, 1 decimal; `0` when none.
+- `redemptionRate`: verified redemptions / rewards unlocked, 4 decimals; `0` when none.
 - `rewardsOutOfStock`: completed sessions that qualified but got `out_of_stock` (score >= threshold and no reward row).
 - `rewardStockRemaining`: `null` when unlimited.
-- `costPerVerifiedRedemptionEur`: `activationPriceEur / verifiedRedemptions`, rounded; `null` if either is missing or zero.
+- `costPerVerifiedRedemptionEur`: `activationPriceEur / verifiedRedemptions`, rounded to 2 decimals (2500 / 1000 = `2.5`, as in the pitch); `null` if either is missing or zero.
 
 The UI shows these as a funnel: visits → participants → completed → rewards → verified, with the % between each step. Never merge them into one "engagement" number. Do not label redemptions as purchases or sales.
 
