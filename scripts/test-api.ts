@@ -107,14 +107,20 @@ async function main() {
 
     // TEST 4: redeem twice -> redeemed, then already_redeemed.
     const wrongPin = await call("POST", "/api/rewards/redeem", { token, pin: `${PIN}x` });
+    // PIN first: a wrong PIN is refused before the token is looked at, even with no token.
+    const wrongNoToken = await call("POST", "/api/rewards/redeem", { pin: `${PIN}x` });
+    check("wrong PIN, no token -> 401 INVALID_PIN", wrongNoToken.status === 401 && wrongNoToken.json.error.code === "INVALID_PIN");
     check("wrong PIN -> 401 INVALID_PIN", wrongPin.status === 401 && wrongPin.json.error.code === "INVALID_PIN");
     const r1 = await call("POST", "/api/rewards/redeem", { token, pin: PIN });
     const r2 = await call("POST", "/api/rewards/redeem", { token, pin: PIN });
     check("TEST redeem twice -> redeemed, then already_redeemed",
       r1.status === 200 && r1.json.data.status === "redeemed" && r2.status === 200 && r2.json.data.status === "already_redeemed");
     check("redeem returns rewardTitle + ageRestricted", r1.json.data.rewardTitle === "Test reward" && r1.json.data.ageRestricted === true);
+    const sponsorName = options.json.data.sponsors[0].name;
+    check("redeem returns the reward's sponsorName", r1.json.data.sponsorName === sponsorName && r2.json.data.sponsorName === sponsorName,
+      `${r1.json.data.sponsorName} vs ${sponsorName}`);
     const bad = await call("POST", "/api/rewards/redeem", { token: "not-a-real-token", pin: PIN });
-    check("unknown token -> 200 invalid, nulls", bad.status === 200 && bad.json.data.status === "invalid" && bad.json.data.rewardTitle === null);
+    check("unknown token -> 200 invalid, nulls", bad.status === 200 && bad.json.data.status === "invalid" && bad.json.data.rewardTitle === null && bad.json.data.sponsorName === null);
 
     // Stats: five separate metrics.
     const st = (await call("GET", `/api/campaigns/${campaignId}/stats`)).json.data;

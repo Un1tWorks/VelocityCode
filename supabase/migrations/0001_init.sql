@@ -284,3 +284,84 @@ revoke all on all tables in schema public from anon, authenticated;
 revoke all on all sequences in schema public from anon, authenticated;
 alter default privileges in schema public revoke all on tables from anon, authenticated;
 alter default privileges in schema public revoke all on sequences from anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Booth PIN attempt limit (12 Dec 2026, docs/API_CONTRACT.md section 8).
+-- One row per client: an HMAC of the request IP, never the address itself.
+-- The redeem route compares the PIN itself and passes only the result here.
+-- p_max_failures wrong PINs within p_window_seconds lock the client for
+-- p_lock_seconds; while locked even the right PIN is refused. A right PIN
+-- clears the row. Idempotent: on an existing database, run just this block.
+-- ---------------------------------------------------------------------------
+create table if not exists public.booth_pin_failures (
+  client_key text primary key,
+  failures integer not null default 0,
+  window_started_at timestamptz not null default now(),
+  locked_until timestamptz
+);
+
+alter table public.booth_pin_failures enable row level security;
+revoke all on table public.booth_pin_failures from anon, authenticated;
+
+create or replace function public.booth_pin_attempt(
+  p_client_key text,
+  p_pin_ok boolean,
+  p_max_failures integer,
+  p_window_seconds integer,
+  p_lock_seconds integer
+)
+returns table (outcome text, attempts_left integer, retry_after_seconds integer)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_now timestamptz := now();
+  v_row public.booth_pin_failures%rowtype;
+  v_failures integer;
+  v_window timestamptz;
+begin
+  -- Serialize attempts from the same client, including its first one (no row to lock yet).
+  perform pg_advisory_xact_lock(hashtextextended('booth_pin:' || p_client_key, 0));
+
+  select * into v_row from public.booth_pin_failures f where f.client_key = p_client_key;
+
+  if found and v_row.locked_until is not null and v_row.locked_until > v_now then
+    return query select 'locked'::text, 0,
+      greatest(1, ceil(extract(epoch from v_row.locked_until - v_now)))::integer;
+    return;
+  end if;
+
+  if p_pin_ok then
+    delete from public.booth_pin_failures f where f.client_key = p_client_key;
+    return query select 'ok'::text, p_max_failures, 0;
+    return;
+  end if;
+
+  if not found or v_row.window_started_at <= v_now - make_interval(secs => p_window_seconds) then
+    v_failures := 1;
+    v_window := v_now;
+  else
+    v_failures := v_row.failures + 1;
+    v_window := v_row.window_started_at;
+  end if;
+
+  if v_failures >= p_max_failures then
+    insert into public.booth_pin_failures as f (client_key, failures, window_started_at, locked_until)
+    values (p_client_key, 0, v_now, v_now + make_interval(secs => p_lock_seconds))
+    on conflict (client_key) do update
+       set failures = 0, window_started_at = excluded.window_started_at, locked_until = excluded.locked_until;
+    return query select 'locked'::text, 0, p_lock_seconds;
+    return;
+  end if;
+
+  insert into public.booth_pin_failures as f (client_key, failures, window_started_at, locked_until)
+  values (p_client_key, v_failures, v_window, null)
+  on conflict (client_key) do update
+     set failures = excluded.failures, window_started_at = excluded.window_started_at, locked_until = null;
+  return query select 'wrong'::text, p_max_failures - v_failures, 0;
+end;
+$$;
+
+revoke all on function public.booth_pin_attempt(text, boolean, integer, integer, integer) from public, anon, authenticated;
+grant execute on function public.booth_pin_attempt(text, boolean, integer, integer, integer) to service_role;
