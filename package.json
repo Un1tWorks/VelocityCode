@@ -9,6 +9,7 @@
     "lint": "eslint",
     "seed": "tsx --conditions=react-server scripts/seed.ts",
     "test:api": "tsx scripts/test-api.ts",
+    "check:anon": "tsx scripts/check-anon.ts",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
