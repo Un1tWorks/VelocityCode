@@ -93,6 +93,14 @@ Rules:
 - Timeout 10 s, output validated with zod. Any error or timeout returns the fallback draft with `"source": "fallback"`. Activation never depends on the AI.
 - The organizer reviews and edits every question before creating the campaign.
 
+Implementation notes (A7):
+- Always HTTP 200 with this exact shape, whether `source` is `"ai"` or `"fallback"`; only a malformed body (not JSON, a field of the wrong type) is a 400 `VALIDATION_ERROR`. Every request field is optional and defaults to `""`.
+- Strict validation of the AI output: exactly 5 questions, exactly 4 distinct options each, `correctOptionIndex` 0-3, threshold a multiple of 10 between 10 and 50. Anything else returns the fallback. Questions are renumbered 1-5 and worth 10 points each.
+- `rewardTitle` is always the organizer's own text from the brief (the fallback text only when the brief's is empty).
+- The fallback uses the sponsor, event and reward names from the brief; its five questions are generic music questions, marked provisional.
+- `factSheet` is cut to about 6000 characters before it reaches the model.
+- Provider: Gemini (`AI_API_KEY`, `AI_MODEL`; without `AI_MODEL` the default is `gemini-3.5-flash-lite`). The route runs with `maxDuration = 30`; the AI call itself is capped at 10 s.
+
 ## 2. Create a campaign
 
 `POST /api/campaigns`

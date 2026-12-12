@@ -1,3 +1,4 @@
+import { hasAiKey } from "@/lib/ai";
 import { fail, ok } from "@/lib/api-response";
 import { hasRewardTokenSecret } from "@/lib/reward-token";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
@@ -29,7 +30,7 @@ export async function GET() {
     supabase: !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY,
     rewardTokenSecret: hasRewardTokenSecret(),
     boothPin: (process.env.BOOTH_PIN ?? "").length >= 6,
-    aiKey: !!process.env.AI_API_KEY,
+    aiKey: hasAiKey(),
   };
 
   if (!env.supabase) {

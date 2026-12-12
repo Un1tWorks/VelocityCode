@@ -1,5 +1,5 @@
 import "server-only";
-import type { CampaignDraft } from "@/lib/types";
+import type { CampaignDraft, CampaignDraftInput } from "@/lib/types";
 
 /**
  * Fallback campaign: used by the seed (demo campaign) and by POST /api/ai/campaign-draft
@@ -58,3 +58,27 @@ export const FALLBACK_CAMPAIGN: CampaignDraft = {
     },
   ],
 };
+
+/**
+ * Fallback for POST /api/ai/campaign-draft: the questions above, with the sponsor, event
+ * and reward names from the organizer's brief, so the draft still reads as theirs.
+ */
+export function fallbackDraft(
+  brief: Pick<CampaignDraftInput, "eventName" | "sponsorName" | "rewardTitle">,
+): Omit<CampaignDraft, "source"> {
+  const sponsor = brief.sponsorName.trim();
+  const event = brief.eventName.trim();
+  const reward = brief.rewardTitle.trim() || FALLBACK_CAMPAIGN.rewardTitle;
+  const booth = sponsor ? `standul ${sponsor}` : "standul sponsorului";
+  const threshold = FALLBACK_CAMPAIGN.rewardScoreThreshold;
+
+  return {
+    name: sponsor ? `Quiz ${sponsor}${event ? ` la ${event}` : ""}` : FALLBACK_CAMPAIGN.name,
+    description: `Cinci intrebari rapide${event ? ` la ${event}` : ""}. Premiul se ridica de la ${booth}.`,
+    instructions: `Raspunde la 5 intrebari. Cu ${threshold} de puncte sau mai mult castigi: ${reward}.`,
+    rewardTitle: reward,
+    rewardScoreThreshold: threshold,
+    stageHeadline: `Scaneaza, joaca, castiga la ${booth}`,
+    questions: FALLBACK_CAMPAIGN.questions.map((q) => ({ ...q, options: [...q.options] })),
+  };
+}
