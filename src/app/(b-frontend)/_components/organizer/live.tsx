@@ -2,7 +2,7 @@
 
 import { QRCodeSVG } from "qrcode.react";
 import { useRef, useState } from "react";
-import { IS_DEMO } from "../api";
+import { isDemo } from "../api";
 import { empty, update } from "./store";
 
 export function LiveStep({ id, name, joinUrl }: { id: string; name: string; joinUrl: string }) {
@@ -33,11 +33,12 @@ export function LiveStep({ id, name, joinUrl }: { id: string; name: string; join
         <p className="live-url">{joinUrl.replace(/^https?:\/\//, "")}</p>
         <div className="live-actions">
           <a className="org-btn" href={`/stage/${id}`} target="_blank">Ecranul de scenă</a>
+          <a className="org-btn" href={`/analytics/${id}`} target="_blank">Cifre pentru sponsor</a>
           <button type="button" className="org-btn org-btn-quiet" onClick={copy}>Copiază linkul</button>
           <button type="button" className="org-btn org-btn-quiet" onClick={download}>Descarcă codul</button>
         </div>
         <p role="status" className="live-status">{copied}</p>
-        {IS_DEMO && <p className="live-demo">Campanie de probă, salvată doar în acest browser. Alți oameni o vor putea juca după ce conectăm serverul. <a href={joinUrl} target="_blank">Joac-o aici</a></p>}
+        {isDemo(id) && <p className="live-demo">Campanie de probă, salvată doar în acest browser. De pe alt telefon nu se deschide. <a href={joinUrl} target="_blank">Joac-o aici</a></p>}
         <button type="button" className="org-link" onClick={() => update(empty)}>Fă altă campanie</button>
       </div>
       <div className="live-qr"><QRCodeSVG ref={qr} value={joinUrl} level="M" marginSize={4} bgColor="#ffffff" fgColor="#1c0710" title={`Cod QR pentru ${name}`} /></div>

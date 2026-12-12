@@ -2,8 +2,12 @@
 
 import { useState } from "react";
 import type { CampaignDraft, QuestionDraft } from "@/lib/types";
-import { activateCampaign, createCampaign, IS_DEMO } from "../api";
+import { activateCampaign, ApiError, createCampaign, isDemo } from "../api";
 import { type State, setDraft, update } from "./store";
+
+/** Scris din cifrele finale, ca fanul să nu citească un prag sau un premiu schimbat între timp. */
+const rules = (questions: number, need: number, adult: boolean) =>
+  `Răspunde la ${questions === 1 ? "o întrebare" : `${questions} întrebări`}. ${need === 1 ? "Un răspuns corect îți aduce" : `Cel puțin ${need} răspunsuri corecte îți aduc`} premiul.${adult ? " Premiul se dă doar de la 18 ani." : ""}`;
 
 function problem(q: QuestionDraft): string | null {
   const options = q.options.map((o) => o.trim().toLowerCase());
@@ -36,6 +40,7 @@ export function DraftStep({ state, draft, sponsorName }: { state: State; draft: 
   async function launch() {
     setChecked(true);
     if (!draft.name.trim()) return fail("draft-name", "Dă-i campaniei un nume.");
+    if (/^\s*simulare/i.test(draft.name)) return fail("draft-name", "Numele nu poate începe cu „Simulare”. Cuvântul e păstrat pentru datele de probă.");
     if (!draft.rewardTitle.trim()) return fail("draft-reward", "Scrie ce primește fanul.");
     const bad = draft.questions.findIndex(problem);
     if (bad >= 0) {
@@ -48,7 +53,7 @@ export function DraftStep({ state, draft, sponsorName }: { state: State; draft: 
       const made = created ?? await createCampaign({
         eventId: brief.eventId, sponsorId: brief.sponsorId,
         campaign: {
-          name: draft.name.trim(), description: draft.description.trim(), instructions: draft.instructions.trim(),
+          name: draft.name.trim(), description: draft.description.trim(), instructions: rules(draft.questions.length, need, brief.adult),
           objective: brief.objective.trim(), rewardTitle: draft.rewardTitle.trim(), rewardScoreThreshold: draft.rewardScoreThreshold,
           rewardStock: brief.stock ? Number(brief.stock) : null, rewardAgeRestricted: brief.adult,
           activationPriceEur: price ? Number(price) : null,
@@ -58,8 +63,8 @@ export function DraftStep({ state, draft, sponsorName }: { state: State; draft: 
       if (!created) update({ created: made });
       const { joinUrl } = await activateCampaign(made.campaignId);
       update({ step: "live", created: { ...made, joinUrl } });
-    } catch {
-      setError("Nu am putut porni campania. Verifică internetul și încearcă din nou. Nu s-a pierdut nimic.");
+    } catch (e) {
+      setError(e instanceof ApiError && e.code === "VALIDATION_ERROR" ? "Serverul nu a acceptat campania. Verifică numele, premiul și întrebările, apoi încearcă din nou." : "Nu am putut porni campania. Verifică internetul și încearcă din nou. Nu s-a pierdut nimic.");
       setBusy(false);
     }
   }
@@ -71,8 +76,8 @@ export function DraftStep({ state, draft, sponsorName }: { state: State; draft: 
         <button type="button" className="org-link" onClick={() => update({ step: "brief" })}>Înapoi la descriere</button>
         <h1 className="sr-only">Verifică campania</h1>
         <p className="draft-note">
-          {IS_DEMO
-            ? "Text demo: AI-ul nu e conectat încă, așa că vezi un șablon. Schimbă orice nu ți se potrivește."
+          {isDemo(brief.eventId)
+            ? "Campanie de probă: textul e un șablon, nu scris de AI. Schimbă orice nu ți se potrivește."
             : draft.source === "fallback"
               ? "AI-ul nu a răspuns, așa că vezi un șablon. Verifică fiecare întrebare."
               : "Scris de AI. Verifică fiecare întrebare înainte să pornești campania."}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { OrganizerOptions } from "@/lib/types";
-import { draftCampaign } from "../api";
+import { draftCampaign, isDemo } from "../api";
 import { type Brief, setBrief, update } from "./store";
 
 type Text = "artist" | "objective" | "reward" | "stock";
@@ -58,7 +58,7 @@ export function BriefStep({ brief, options, hasDraft }: { brief: Brief; options:
       const draft = await draftCampaign({
         eventName: event.name, sponsorName: sponsor.name, artistName: brief.artist.trim(),
         objective: brief.objective.trim(), rewardTitle: brief.reward.trim(), factSheet: brief.facts.trim(),
-      });
+      }, isDemo(event.id));
       // Toate întrebările valorează la fel, ca pragul să se poată alege în răspunsuri corecte.
       const count = draft.questions.length;
       const total = draft.questions.reduce((s, q) => s + q.points, 0) || 1;
@@ -66,7 +66,7 @@ export function BriefStep({ brief, options, hasDraft }: { brief: Brief; options:
       update({
         step: "draft", created: null,
         brief: { ...brief, eventId: event.id, sponsorId: sponsor.id },
-        draft: { ...draft, rewardScoreThreshold: need * 10, questions: draft.questions.map((q) => ({ ...q, points: 10 })) },
+        draft: { ...draft, rewardTitle: draft.rewardTitle.charAt(0).toUpperCase() + draft.rewardTitle.slice(1), rewardScoreThreshold: need * 10, questions: draft.questions.map((q) => ({ ...q, points: 10 })) },
       });
     } catch {
       setError({ text: "Nu am putut pregăti campania. Verifică internetul și încearcă din nou. Ce ai scris rămâne aici." });
@@ -106,6 +106,7 @@ export function BriefStep({ brief, options, hasDraft }: { brief: Brief; options:
           </label>
         </div>
       </fieldset>
+      <Running list={options.campaigns.filter((c) => c.status !== "draft")} />
 
       <div className="org-bar">
         {hasDraft && !busy && <button type="button" className="org-link" onClick={() => update({ step: "draft" })}>Înapoi la întrebări</button>}
@@ -113,5 +114,24 @@ export function BriefStep({ brief, options, hasDraft }: { brief: Brief; options:
         <button className="org-btn" disabled={busy}>{busy ? "Pregătesc campania…" : hasDraft ? "Scrie alte întrebări" : "Pregătește campania"}</button>
       </div>
     </form>
+  );
+}
+
+/** Campaniile de pe server, cu drumul direct la ecran și la cifre. */
+function Running({ list }: { list: OrganizerOptions["campaigns"] }) {
+  if (!list.length) return null;
+  return (
+    <section className="running" aria-labelledby="running">
+      <h2 id="running">Campaniile tale</h2>
+      <ul>
+        {list.map((c) => (
+          <li key={c.id}>
+            <span>{c.name}<small>{c.isSimulation ? "date simulate" : { active: "pornită", paused: "în pauză", completed: "încheiată", draft: "" }[c.status]}</small></span>
+            {!c.isSimulation && <a href={`/stage/${c.id}`} target="_blank">Ecran</a>}
+            <a href={`/analytics/${c.id}`} target="_blank">Cifre</a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -6,7 +6,7 @@ import { capital, template } from "./mock";
 // DATE DEMO: ține locul serverului pentru /c/:id. Totul stă în browser, deci și răspunsurile corecte ajung aici.
 // Pe server ele nu pleacă niciodată înainte de trimitere, iar scorul se calculează acolo.
 
-export const DEMO_CAMPAIGN = "demo";
+export const DEMO_CAMPAIGN = "demo", DEMO_SIMULATION = "simulare";
 type Session = { sessionId: string; label: string; team: Team; start: number; time?: number; result?: SubmitGameResult };
 /** `at`: de când intră jucătorii simulați. */
 type Saved = { on: boolean; at?: number; used: number; sessions: Record<string, Session> };
@@ -14,7 +14,7 @@ type Saved = { on: boolean; at?: number; used: number; sessions: Record<string, 
 const key = (id: string) => `bopit.demo.${id}`;
 const load = <T,>(name: string): T | null => { try { return JSON.parse(localStorage.getItem(name) ?? "null"); } catch { return null; } };
 const memory = new Map<string, Saved>();
-const server = (id: string): Saved => load<Saved>(`${key(id)}.server`) ?? memory.get(id) ?? { on: id === DEMO_CAMPAIGN, used: 0, sessions: {} };
+export const server = (id: string): Saved => load<Saved>(`${key(id)}.server`) ?? memory.get(id) ?? { on: id === DEMO_CAMPAIGN, used: 0, sessions: {} };
 function keep(id: string, saved: Saved) {
   memory.set(id, saved);
   try { localStorage.setItem(`${key(id)}.server`, JSON.stringify(saved)); } catch {}
@@ -26,10 +26,14 @@ async function reach(ms: number) {
   if (!navigator.onLine) throw new TypeError("Fără semnal");
 }
 
-function campaign(id: string): CreateCampaignInput {
+export function campaign(id: string): CreateCampaignInput {
+  if (id === DEMO_SIMULATION) {
+    const base = campaign(DEMO_CAMPAIGN);
+    return { ...base, campaign: { ...base.campaign, name: "SIMULARE: o zi de festival, 155.000 de oameni", rewardStock: 0 } };
+  }
   if (id === DEMO_CAMPAIGN) {
     const draft = template({ eventName: festivals[0].name, sponsorName: "Red Bull", rewardTitle: "Un Red Bull", artistName: "Nova Kane", objective: "", factSheet: "" });
-    return { eventId: festivals[0].prefix, sponsorId: "red bull", campaign: { ...draft, instructions: `${draft.instructions} Premiul se dă doar de la 18 ani.`, objective: "", rewardStock: 40, rewardAgeRestricted: true, activationPriceEur: null } };
+    return { eventId: festivals[0].prefix, sponsorId: "red bull", campaign: { ...draft, instructions: `${draft.instructions} Premiul se dă doar de la 18 ani.`, objective: "", rewardStock: 120, rewardAgeRestricted: true, activationPriceEur: 2500 } };
   }
   const made = load<CreateCampaignInput>(key(id));
   if (!made) throw new ApiError("NOT_FOUND", "Campaign not found.");
@@ -44,10 +48,17 @@ export async function getCampaign(id: string): Promise<PublicCampaign> {
   await reach(250);
   const { campaign: c, sponsorId } = campaign(id), s = server(id);
   return {
-    id, name: c.name, description: c.description, instructions: c.instructions, status: s.on ? "active" : "draft",
+    id, name: c.name, description: c.description, instructions: c.instructions, status: id === DEMO_SIMULATION ? "completed" : s.on ? "active" : "draft",
     sponsorName: sponsorOf(sponsorId), sponsorLogoUrl: null, rewardTitle: c.rewardTitle,
-    rewardsLeft: c.rewardStock === null ? null : Math.max(0, c.rewardStock - s.used),
+    rewardsLeft: stockLeft(id),
   };
+}
+
+/** Premiile câștigate de jucătorii simulați ies din același stoc. */
+export const crowdWins = (id: string) => { const need = campaign(id).campaign.rewardScoreThreshold; return others(id).filter((p) => p.score >= need).length; };
+export function stockLeft(id: string) {
+  const stock = campaign(id).campaign.rewardStock;
+  return stock === null ? null : Math.max(0, stock - server(id).used - crowdWins(id));
 }
 
 const visits = new Set<string>();
@@ -77,11 +88,13 @@ type Player = { label: string; team: Team; score: number; time: number };
 const names = [...labels, "Cosmic Moose", "Mango Shark", "Echo Badger", "Lunar Crab", "Pixel Heron", "Jolly Yak", "Hazy Tiger"];
 const SCORES = [30, 40, 20, 40, 10, 30, 50, 20, 40, 30, 50];
 /** Jucători simulați, ca ecranul de scenă să se miște și fără public: intră câte unul la șapte secunde. */
-function others(id: string): Player[] {
+export function others(id: string): Player[] {
   const s = server(id);
   if (!s.on) return [];
   if (!s.at) keep(id, { ...s, at: (s.at = Date.now()) });
-  const n = Math.min(90, (id === DEMO_CAMPAIGN ? 24 : 0) + Math.floor((Date.now() - s.at) / 7000));
+  const { rewardStock } = campaign(id).campaign;
+  // Publicul simulat ia cel mult jumătate din stoc, ca să rămână premii pentru cine joacă.
+  const n = Math.min(90, rewardStock === null ? 90 : Math.floor(rewardStock / 2), (id === DEMO_CAMPAIGN ? 24 : 0) + Math.floor((Date.now() - s.at) / 7000));
   return Array.from({ length: n }, (_, i) => ({ label: `${names[(i * 5) % names.length]} ${10 + ((i * 37) % 90)}`, team: i % 2 ? "right" : "left", score: SCORES[i % SCORES.length], time: 58 - ((i * 13) % 37) }));
 }
 const order = (x: Player, y: Player) => y.score - x.score || x.time - y.time;
@@ -110,7 +123,7 @@ export async function submitAnswers(sessionId: string, answers: SubmitAnswer[]):
   const picked = new Map(answers.map((a) => [a.questionId, a.selectedOptionIndex]));
   if (picked.size !== c.questions.length || c.questions.some((q) => q.options[picked.get(`${id}-${q.position}`) ?? -1] === undefined)) throw new ApiError("INVALID_ANSWERS", "Invalid answers.");
   const score = c.questions.reduce((n, q) => n + (picked.get(`${id}-${q.position}`) === q.correctOptionIndex ? q.points : 0), 0);
-  const time = (Date.now() - session.start) / 1000, won = score >= c.rewardScoreThreshold, left = c.rewardStock === null || s.used < c.rewardStock;
+  const time = (Date.now() - session.start) / 1000, won = score >= c.rewardScoreThreshold, left = stockLeft(id) !== 0;
   const crowd = others(id);
   s.at ??= server(id).at;
   session.time = time;

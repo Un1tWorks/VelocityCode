@@ -67,6 +67,15 @@
 .org-check { display: flex; gap: 0.75rem; align-items: center; min-height: 2.75rem; cursor: pointer; }
 .org-check input { flex: none; width: 1.5rem; height: 1.5rem; accent-color: #ffc24b; }
 
+.running { padding: 0.5rem var(--edge) 2.5rem; }
+.running h2 { font-weight: 600; }
+.running ul { max-width: 66rem; margin-top: 0.75rem; border-top: 1px solid var(--line); }
+.running li { display: flex; align-items: center; gap: 1.25rem; border-bottom: 1px solid var(--line); }
+.running span { flex: 1; min-width: 0; padding-block: 0.75rem; font-weight: 600; overflow-wrap: anywhere; }
+.running small { display: block; font-size: 1rem; font-weight: 400; }
+.running a { display: grid; align-items: center; min-height: 2.75rem; font-weight: 600; text-decoration: underline; text-underline-offset: 0.3em; text-decoration-color: var(--line); }
+.running a:hover { text-decoration-color: currentColor; }
+
 /* Verificarea ------------------------------------------------------------ */
 .draft { display: grid; flex: 1; grid-template-rows: 1fr auto; }
 .draft-main { width: 100%; max-width: 46rem; padding: 1rem var(--edge) 2.5rem; }

@@ -3,7 +3,7 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { PublicCampaign, SubmitGameResult } from "@/lib/types";
-import { ApiError, DEMO_CAMPAIGN, getCampaign, IS_DEMO, joinCampaign, recordVisit, resetCampaignDemo, submitAnswers } from "../api";
+import { ApiError, DEMO_CAMPAIGN, getCampaign, isDemo, joinCampaign, recordVisit, resetCampaignDemo, submitAnswers } from "../api";
 import { bigNumber, Led, signal } from "../app/led";
 import { bulbs } from "../booth/signs";
 import { Logo } from "../logo";
@@ -105,8 +105,8 @@ function Landing({ id, saved, note }: { id: string; saved?: PublicCampaign; note
         <div className="quiz-wall"><Led paint={signal(1)} cols={64} live /></div>
         <div className="pad">
           <h1>Jocul ăsta nu există</h1>
-          <p>{IS_DEMO ? "În varianta demo, o campanie nouă se deschide doar în browserul în care a fost făcută." : "Scanează din nou codul de pe ecran sau de la stand."}</p>
-          {IS_DEMO && <a className="btn" href={`/c/${DEMO_CAMPAIGN}`}>Deschide jocul demo</a>}
+          <p>{isDemo(id) ? "În varianta demo, o campanie nouă se deschide doar în browserul în care a fost făcută." : "Scanează din nou codul de pe ecran sau de la stand."}</p>
+          {isDemo(id) && <a className="btn" href={`/c/${DEMO_CAMPAIGN}`}>Deschide jocul demo</a>}
         </div>
       </main>
     );
@@ -135,7 +135,7 @@ function Landing({ id, saved, note }: { id: string; saved?: PublicCampaign; note
             : over ? "Jocul s-a terminat." : campaign && !open ? "Jocul nu e pornit acum. Pagina se deschide singură când începe." : note}
         </p>
         {!over && <button type="button" className="btn" disabled={!open || trying} onClick={() => setJoining("yes")}>{trying ? "Intri în joc" : "Joacă"}</button>}
-        <small>Fără cont. Păstrăm doar un cod al telefonului, fără nume sau număr.{IS_DEMO && " Demo: brandul e un exemplu, nu partener, iar premiul e fictiv."}</small>
+        <small>Fără cont. Păstrăm doar un cod al telefonului, fără nume sau număr.{isDemo(id) && " Demo: brandul e un exemplu, nu partener, iar premiul e fictiv."}</small>
       </div>
     </main>
   );
@@ -261,7 +261,7 @@ function Result({ id, result, campaign }: { id: string; result: SubmitGameResult
         </section>
       )}
       {reward && <p className="pad quiz-keep">Codul rămâne pe telefonul ăsta. Dacă închizi pagina, scanează din nou același QR și îl vezi iar.</p>}
-      {IS_DEMO && <button type="button" className="text-btn quiz-again" onClick={() => { resetCampaignDemo(id); saveGame(id, { join: undefined, answers: {}, result: undefined }); }}>Demo: joacă din nou</button>}
+      {isDemo(id) && <button type="button" className="text-btn quiz-again" onClick={() => { resetCampaignDemo(id); saveGame(id, { join: undefined, answers: {}, result: undefined }); }}>Demo: joacă din nou</button>}
     </main>
   );
 }

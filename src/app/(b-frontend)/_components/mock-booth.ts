@@ -1,12 +1,10 @@
-import type { RedeemRewardInput, RedemptionResult } from "@/lib/types";
-import { ApiError } from "./api-error";
+import type { RedemptionResult } from "@/lib/types";
 import { readReward } from "./mock-campaign";
 import { readCode } from "./mock-stands";
 
 // DATE DEMO: ține locul lui POST /api/rewards/redeem. Codurile folosite se țin minte doar pe dispozitivul standului,
 // deci două standuri nu știu unul de altul. Pe server, funcția SQL `redeem_reward` o face o singură dată pentru toți.
 
-export const DEMO_PIN = "246810";
 /** Pentru probă fără alt telefon, câte unul de fiecare rezultat. */
 export const demoCodes = [
   { code: "DEMO-PROBA-BUN", label: "Cod bun" },
@@ -20,16 +18,16 @@ const samples: Record<string, { title: string; adult?: boolean; late?: boolean }
   "DEMO-PROBA-EXPIRAT": { title: "Șapcă adidas", late: true },
 };
 
-const USED = "bopit.demo.redeemed", FAN = "bopit.fan";
+export const USED = "bopit.demo.redeemed";
+const FAN = "bopit.fan";
 let memory: string[] = [];
 const load = <T,>(key: string, empty: T): T => { try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? empty; } catch { return empty; } };
 const store = (key: string, value: unknown) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 
 export function resetBoothDemo() { memory = []; store(USED, []); }
 
-export async function redeemReward({ token, pin }: RedeemRewardInput): Promise<RedemptionResult> {
+export async function redeemReward(token: string): Promise<RedemptionResult> {
   await new Promise((r) => setTimeout(r, 350));
-  if (pin !== DEMO_PIN) throw new ApiError("INVALID_PIN", "Invalid booth PIN.");
   const quiz = readReward(token), code = quiz ? token : token.toUpperCase();
   const prize = quiz ?? samples[code] ?? readCode(code, Date.now() / 1000);
   const answer = (status: RedemptionResult["status"]) => ({ status, message: "", rewardTitle: prize?.title ?? null, ageRestricted: prize ? Boolean(prize.adult) : null });

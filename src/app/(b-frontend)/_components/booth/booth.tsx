@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { RedemptionResult } from "@/lib/types";
-import { ApiError, DEMO_PIN, demoCodes, IS_DEMO, redeemReward, resetBoothDemo } from "../api";
+import { ApiError, DEMO_BOOTH, demoCodes, isDemoCode, redeemReward, resetBoothDemo } from "../api";
 import { Led } from "../app/led";
 import { Scanner } from "../app/scanner";
 import { Logo } from "../logo";
@@ -81,15 +81,15 @@ function Gate({ why, onOpen }: { why: string; onOpen: (pin: string) => void }) {
         <p id="pin-error" className="booth-error" role="alert">{error}</p>
         <button className="btn" disabled={busy}>{busy ? "Verific" : "Deschide standul"}</button>
       </form>
-      {IS_DEMO && <p className="booth-demo-pin">Demo: PIN-ul e {DEMO_PIN}. Premiile sunt fictive.</p>}
+      <div className="booth-demo-pin"><p>Vrei doar să vezi cum merge?</p><button type="button" className="text-btn" onClick={() => { wake(); onOpen(DEMO_BOOTH); }}>Deschide standul de probă</button></div>
     </main>
   );
 }
 
-type Shown = { result: RedemptionResult; before?: number; lost: boolean };
+type Shown = { result: RedemptionResult; before?: number; lost: boolean; practice: boolean };
 
 function Desk({ pin, onLock }: { pin: string; onLock: (why: string) => void }) {
-  const checks = useChecks();
+  const checks = useChecks(), demo = pin === DEMO_BOOTH;
   const [shown, setShown] = useState<Shown | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ token: string; text: string } | null>(null);
@@ -140,7 +140,7 @@ function Desk({ pin, onLock }: { pin: string; onLock: (why: string) => void }) {
     if (result.status === "redeemed") addCheck(token, result.rewardTitle ?? "Premiu");
     ring(result.status === "redeemed");
     setTyped("");
-    setShown({ result, before, lost: lost.current.delete(token) && result.status === "already_redeemed" });
+    setShown({ result, before, lost: lost.current.delete(token) && result.status === "already_redeemed", practice: demo || isDemoCode(token) });
   }
 
   function onRead(text: string) {
@@ -169,7 +169,7 @@ function Desk({ pin, onLock }: { pin: string; onLock: (why: string) => void }) {
           <Led paint={searching} cols={44} live />
           {!camera.error && <Scanner key={camera.run} onRead={onRead} onError={(text) => setCamera((c) => ({ ...c, error: text }))} />}
           {!camera.error && <div className="finder" data-busy={busy || undefined} />}
-          <header><div className="fan-logo"><Logo /></div><button type="button" className="booth-lock" onClick={() => onLock("")}>Blochează</button></header>
+          <header><div className="fan-logo"><Logo /></div><button type="button" className="booth-lock" onClick={() => onLock("")}>{demo ? "Ieși din probă" : "Blochează"}</button></header>
           {camera.error && (
             <div className="booth-off" role="alert">
               <p>{camera.error}</p>
@@ -180,6 +180,7 @@ function Desk({ pin, onLock }: { pin: string; onLock: (why: string) => void }) {
 
         <section className="booth-form">
           <h1 aria-live="polite">{busy ? "Verific codul" : camera.error ? "Scrie codul premiului" : "Scanează codul premiului"}</h1>
+          {demo && <p className="booth-practice">Stand de probă. Merg doar codurile din aplicația demo, iar premiile sunt fictive.</p>}
           {error && (
             <div className="booth-lost" role="alert">
               <p>{error.text}</p>
@@ -199,7 +200,7 @@ function Desk({ pin, onLock }: { pin: string; onLock: (why: string) => void }) {
               ? <ul>{checks.slice(0, 8).map((c) => <li key={c.token}><span>{c.title}</span><time>{hour(c.at)}</time></li>)}</ul>
               : <p className="dim">Aici apar premiile date din seara asta.</p>}
           </details>
-          {IS_DEMO && (
+          {demo && (
             <details className="booth-log">
               <summary>Coduri de probă</summary>
               <p className="dim">Rezervă un premiu în aplicația fanului și scanează-i codul sau încearcă unul de aici. Codul bun apăsat a doua oară e deja folosit.</p>
@@ -214,7 +215,7 @@ function Desk({ pin, onLock }: { pin: string; onLock: (why: string) => void }) {
   );
 }
 
-function Answer({ result, before, lost, onNext }: Shown & { onNext: () => void }) {
+function Answer({ result, before, lost, practice, onNext }: Shown & { onNext: () => void }) {
   const { status, rewardTitle, ageRestricted } = result;
   const paint = useMemo(() => sign(status), [status]);
   const prize = rewardTitle ?? "Premiul";
@@ -238,6 +239,7 @@ function Answer({ result, before, lost, onNext }: Shown & { onNext: () => void }
       <div className="booth-say">
         <h1 id="raspuns">{text.title}</h1>
         <p id="raspuns-text">{text.lead}</p>
+        {practice && status !== "invalid" && <p className="booth-fake">Cod demo: premiul e fictiv.</p>}
         <button type="button" className="btn" autoFocus onClick={onNext}>{adult ? "Am verificat, următorul" : "Următorul"}</button>
       </div>
     </section>

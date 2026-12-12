@@ -27,7 +27,7 @@ const KEY = "bopit.organizer";
 const listeners = new Set<() => void>();
 let state: State | null = null;
 
-function read(): State {
+export function readOrganizer(): State {
   if (!state) {
     try {
       state = { ...empty, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") } as State;
@@ -39,7 +39,7 @@ function read(): State {
 }
 
 export function update(patch: Partial<State>) {
-  state = { ...read(), ...patch };
+  state = { ...readOrganizer(), ...patch };
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {}
@@ -47,9 +47,9 @@ export function update(patch: Partial<State>) {
 }
 
 /** Orice modificare cere o campanie nouă pe server. */
-export const setBrief = (patch: Partial<Brief>) => update({ brief: { ...read().brief, ...patch }, created: null });
+export const setBrief = (patch: Partial<Brief>) => update({ brief: { ...readOrganizer().brief, ...patch }, created: null });
 export const setDraft = (patch: Partial<CampaignDraft>) => {
-  const { draft } = read();
+  const { draft } = readOrganizer();
   if (draft) update({ draft: { ...draft, ...patch }, created: null });
 };
 
@@ -59,4 +59,4 @@ function subscribe(l: () => void) {
 }
 
 /** `null` până când pagina știe ce e salvat. */
-export const useOrganizer = () => useSyncExternalStore<State | null>(subscribe, read, () => null);
+export const useOrganizer = () => useSyncExternalStore<State | null>(subscribe, readOrganizer, () => null);

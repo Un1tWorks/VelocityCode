@@ -3,7 +3,7 @@
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { LeaderboardResult, PublicCampaign } from "@/lib/types";
-import { ApiError, getCampaign, getLeaderboard, IS_DEMO } from "../api";
+import { ApiError, getCampaign, getLeaderboard, isDemo } from "../api";
 import { bigNumber, Led, signal } from "../app/led";
 import { Logo } from "../logo";
 import { ticker } from "../quiz/ticker";
@@ -62,7 +62,7 @@ export function Stage({ id }: { id: string }) {
       <main className="stage stage-wait" ref={root}>
         <Led paint={signal(missing ? 1 : 0.4)} cols={120} live />
         <h1>{missing ? "Campania asta nu există" : lost ? "Fără semnal. Încercăm din nou." : "Se aprinde ecranul"}</h1>
-        {missing && <p>{IS_DEMO ? "În varianta demo, o campanie se vede doar în browserul în care a fost făcută." : "Verifică linkul din pagina organizatorului."}</p>}
+        {missing && <p>{isDemo(id) ? "În varianta demo, o campanie se vede doar în browserul în care a fost făcută." : "Verifică linkul din pagina organizatorului."}</p>}
       </main>
     );
   }
@@ -101,7 +101,7 @@ export function Stage({ id }: { id: string }) {
 
       <footer>
         <span className="stage-logo"><Logo /></span>
-        <span role="status">{lost ? "Fără semnal. Clasamentul se actualizează când revine." : IS_DEMO ? "Demo: brandul e un exemplu, nu partener, iar o parte dintre jucători sunt simulați." : ""}</span>
+        <span role="status">{lost ? "Fără semnal. Clasamentul se actualizează când revine." : isDemo(id) ? "Demo: brandul e un exemplu, nu partener, iar o parte dintre jucători sunt simulați." : ""}</span>
         <FullScreen root={root} />
       </footer>
     </main>
